@@ -22,30 +22,46 @@ export function useIsTabPage(): boolean {
   return TABS.some((tab) => tab.path === path)
 }
 
+const SHEET_KEYS = ['add', 'balance', 'next'] as const
+type SheetParams = Partial<Record<(typeof SHEET_KEYS)[number], string>>
+
+function withSheet(search: string, sheet: SheetParams): string {
+  const params = new URLSearchParams(search)
+  for (const key of SHEET_KEYS) params.delete(key)
+  for (const [key, value] of Object.entries(sheet)) params.set(key, value)
+  const text = params.toString()
+  return text && `?${text}`
+}
+
 /**
- * 지출 빠른 입력. 열림 상태를 주소(?add=expense)에 두어서
- * 뒤로가기로 닫히고, 홈 화면 아이콘의 바로가기로도 열립니다.
+ * 입력창(시트). 열림 상태를 주소에 두어서 뒤로가기로 닫히고, 홈 화면 아이콘의 바로가기로도 열립니다.
+ * - ?add=expense            지출 입력
+ * - ?balance={계좌 id}       잔액 수정. &next=1 이면 여러 통장을 이어서
  */
-export function useQuickAdd() {
+export function useSheet() {
   const { pathname, search, state } = useLocation()
   const navigate = useNavigate()
   const params = new URLSearchParams(search)
 
-  function open() {
+  function open(sheet: SheetParams) {
     // 빠르게 두 번 눌러도 한 번만 열기. 화면보다 먼저 바뀌는 실제 주소로 확인합니다.
-    if (new URLSearchParams(window.location.search).get('add') === 'expense') return
-    params.set('add', 'expense')
-    void navigate({ pathname, search: `?${params}` }, { preventScrollReset: true, state: { quickAdd: true } })
+    const now = new URLSearchParams(window.location.search)
+    if (SHEET_KEYS.some((key) => now.has(key))) return
+    void navigate({ pathname, search: withSheet(search, sheet) }, { preventScrollReset: true, state: { sheet: true } })
+  }
+
+  /** 열린 채로 내용만 바꾸기 (다음 통장). 뒤로가기 한 번이면 닫히도록 기록을 더 쌓지 않습니다. */
+  function swap(sheet: SheetParams) {
+    void navigate({ pathname, search: withSheet(search, sheet) }, { replace: true, preventScrollReset: true, state })
   }
 
   function close() {
-    if ((state as { quickAdd?: boolean } | null)?.quickAdd) {
+    if ((state as { sheet?: boolean } | null)?.sheet) {
       void navigate(-1) // 앱 안에서 열었으면 뒤로가기와 같음
     } else {
-      params.delete('add') // 바로가기로 들어왔으면 앱을 나가지 않고 닫기만
-      void navigate({ pathname, search: params.size ? `?${params}` : '' }, { replace: true, preventScrollReset: true })
+      void navigate({ pathname, search: withSheet(search, {}) }, { replace: true, preventScrollReset: true }) // 바로가기로 들어왔으면 닫기만
     }
   }
 
-  return { isOpen: params.get('add') === 'expense', open, close }
+  return { add: params.get('add'), balance: params.get('balance'), chain: params.has('next'), open, swap, close }
 }

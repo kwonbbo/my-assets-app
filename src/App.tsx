@@ -1,11 +1,15 @@
+import { useEffect } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
-import { RequireAuth } from './auth'
+import { RequireAuth, useAuth } from './auth'
 import { AppShell } from './layout/AppShell'
+import { AccountPage } from './pages/AccountPage'
+import { AssetsPage } from './pages/AssetsPage'
 import { HomePage } from './pages/HomePage'
 import { InvestPage } from './pages/InvestPage'
 import { LedgerPage } from './pages/LedgerPage'
 import { MorePage } from './pages/MorePage'
 import { SignInPage } from './pages/SignInPage'
+import { queryClient } from './queries'
 
 const router = createBrowserRouter(
   [
@@ -16,6 +20,8 @@ const router = createBrowserRouter(
         { path: '/ledger', element: <LedgerPage /> },
         { path: '/invest', element: <InvestPage /> },
         { path: '/more', element: <MorePage /> },
+        { path: '/assets', element: <AssetsPage /> },
+        { path: '/accounts/:accountId', element: <AccountPage /> },
         { path: '*', element: <Navigate to="/" replace /> },
       ],
     },
@@ -24,6 +30,13 @@ const router = createBrowserRouter(
 )
 
 export default function App() {
+  const { status } = useAuth()
+
+  // 로그아웃하면 불러온 자산 데이터를 메모리에서 지움
+  useEffect(() => {
+    if (status === 'signedOut') queryClient.clear()
+  }, [status])
+
   return (
     <RequireAuth signIn={<SignInPage />}>
       <RouterProvider router={router} />

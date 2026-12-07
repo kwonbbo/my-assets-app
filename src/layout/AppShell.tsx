@@ -1,6 +1,9 @@
 import { Outlet, ScrollRestoration } from 'react-router'
-import { useIsTabPage, useQuickAdd } from './navigation'
-import { QuickAdd } from './QuickAdd'
+import { useWarmUp } from '../queries'
+import { BalanceSheet } from '../sheets/BalanceSheet'
+import { ExpenseSheet } from '../sheets/ExpenseSheet'
+import { Toast } from '../ui/Toast'
+import { useIsTabPage, useSheet } from './navigation'
 import { SideNav } from './SideNav'
 import { TabBar } from './TabBar'
 
@@ -12,18 +15,31 @@ import { TabBar } from './TabBar'
  */
 export function AppShell() {
   const isTabPage = useIsTabPage()
-  const quickAdd = useQuickAdd()
+  const sheet = useSheet()
+  const openExpense = () => sheet.open({ add: 'expense' })
+  useWarmUp()
 
   return (
     <>
       <div className="mx-auto wide:flex desk:max-w-shell">
-        <SideNav onAdd={quickAdd.open} />
+        <SideNav onAdd={openExpense} />
         <div className="min-w-0 flex-1">
           <Outlet />
         </div>
       </div>
-      {isTabPage && <TabBar onAdd={quickAdd.open} />}
-      {quickAdd.isOpen && <QuickAdd onClose={quickAdd.close} />}
+      {isTabPage && <TabBar onAdd={openExpense} />}
+      {sheet.add ? (
+        <ExpenseSheet onClose={sheet.close} />
+      ) : sheet.balance ? (
+        <BalanceSheet
+          accountId={sheet.balance}
+          chain={sheet.chain}
+          onNext={(balance) => sheet.swap({ balance, next: '1' })}
+          onClose={sheet.close}
+        />
+      ) : (
+        <Toast />
+      )}
       {/* 탭을 오가도 보던 위치를 기억 */}
       <ScrollRestoration getKey={(location) => location.pathname} />
     </>

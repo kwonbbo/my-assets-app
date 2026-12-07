@@ -40,6 +40,11 @@
   --color-warn: #a84c08; /* 확인 필요 */
   --color-warn-weak: #fff3e0;
 
+  /* 되돌리기 알림 (라이트·다크 공통) */
+  --color-toast: #333d4b;
+  --color-on-toast: #ffffff;
+  --color-toast-action: #8cc0ff;
+
   /* 자산군 (라이트·다크 공통). 색만 쓰지 말고 이름을 함께 표시 */
   --color-asset-equity: #3182f6; /* 주식 */
   --color-asset-cash: #12a594; /* 현금 */
@@ -94,6 +99,7 @@
   --spacing-button: 3.5rem; /* 56 큰 버튼         h-button */
 
   /* ── 레이아웃 ── */
+  --spacing-key: clamp(2.5rem, 6.4dvh, 3.25rem); /* 키패드 한 칸. 화면이 낮으면 줄어듦 */
   --spacing-header: 3.5rem; /* 56 상단 헤더 */
   --spacing-tabbar: 3.5rem; /* 56 하단 탭바 (제스처 바 제외) */
   --spacing-rail: 5rem; /* 80 폴더블·태블릿 왼쪽 메뉴 */
@@ -144,6 +150,18 @@
   @variant wide {
     padding-bottom: calc(env(safe-area-inset-bottom) + 2rem);
   }
+}
+
+/* 되돌리기 알림 위치: 하단 탭바 바로 위 */
+@utility bottom-toast {
+  bottom: calc(var(--spacing-tabbar) + env(safe-area-inset-bottom) + 0.75rem);
+  @variant wide {
+    bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
 }
 
 /*

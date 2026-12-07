@@ -1,84 +1,123 @@
-import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { useSheet } from '../layout/navigation'
 import { Page } from '../layout/Page'
-import { toAppError } from '../lib/errors'
-import { getDashboard, getPortfolio, listTransactions, type Dashboard, type Portfolio } from '../services'
+import { currentMonth } from '../lib/date'
+import { useDashboard } from '../queries'
+import type { BudgetUsage, Dashboard } from '../services'
+import { accountsToCheck } from '../sheets/balance-order'
+import { Card, Row } from '../ui/Card'
+import { accountName, signed, won } from '../ui/format'
+import { QueryState } from '../ui/QueryState'
+import { showToast } from '../ui/toast-store'
 
-interface Data {
-  home: Dashboard
-  portfolio: Portfolio
-  transactions: number
+export function HomePage() {
+  const dashboard = useDashboard()
+  return <Page title="홈">{dashboard.data ? <Content data={dashboard.data} /> : <QueryState query={dashboard} />}</Page>
 }
 
-const won = (n: number) => `${Math.round(n).toLocaleString('ko-KR')}원`
-
-/** 임시 홈: 연결 확인용 숫자만 있습니다. Step 3 에서 제대로 만듭니다. */
-export function HomePage() {
-  const [data, setData] = useState<Data | null>(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let alive = true
-    Promise.all([getDashboard(), getPortfolio(), listTransactions({ limit: 1 })])
-      .then(([home, portfolio, list]) => {
-        if (alive) setData({ home, portfolio, transactions: list.total })
-      })
-      .catch((e: unknown) => {
-        if (alive) setError(toAppError(e).message)
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
-
+function Content({ data }: { data: Dashboard }) {
   return (
-    <Page title="홈">
-      {error ? (
-        <p role="alert" className="text-rise">
-          {error}
-        </p>
-      ) : data ? (
-        <Summary {...data} />
-      ) : (
-        <p className="text-t2">불러오는 중…</p>
-      )}
-    </Page>
+    <div className="grid items-start gap-stack desk:grid-cols-2">
+      <div className="grid gap-stack">
+        {data.jobProblems.length > 0 && (
+          <p className="rounded-card bg-warn-weak p-card text-sub text-warn">시세나 백업이 제때 되지 않았어요. 금액이 조금 다를 수 있어요.</p>
+        )}
+        <NetWorthCard data={data} />
+        <SpendingCard data={data} />
+      </div>
+      <div className="grid gap-stack">
+        <AccountsCard data={data} />
+        <AssetsCard data={data} />
+      </div>
+    </div>
   )
 }
 
-function Summary({ home, portfolio, transactions }: Data) {
-  const { netWorth, change, cashflow } = home
-  const rows: [string, string][] = [
-    ['현금성', won(netWorth.cash)],
-    ['투자', won(portfolio.value)],
-    ['부채', won(netWorth.total_debt)],
-    ['계좌', `${home.accounts.length}개`],
-    ['거래', `${transactions}건`],
-    ['이번 달 수입', won(cashflow.income)],
-    ['이번 달 생활비', won(cashflow.living)],
-    ['자동 작업', home.jobProblems.length ? '확인 필요' : '정상'],
-  ]
+function NetWorthCard({ data: { netWorth, change } }: { data: Dashboard }) {
   return (
-    <div className="grid items-start gap-stack desk:grid-cols-[3fr_2fr]">
-      <section className="rounded-card bg-card p-card">
-        <h2 className="text-sub text-t2">순자산</h2>
-        <p className="num text-display">{won(netWorth.net_worth)}</p>
-        {change && change.amount !== 0 && (
-          <p className={`num text-sub font-semibold ${change.amount > 0 ? 'text-rise' : 'text-fall'}`}>
-            {change.amount > 0 ? '+' : '−'}
-            {won(Math.abs(change.amount))} <span className="font-medium text-t3">지난 월말보다</span>
+    <Card>
+      <h2 className="text-sub text-t2">순자산</h2>
+      <p className="num text-display">{won(netWorth.net_worth)}</p>
+      {change && (
+        <>
+          <p className="num text-sub">
+            <span className={`font-semibold ${change.amount > 0 ? 'text-rise' : change.amount < 0 ? 'text-fall' : ''}`}>{signed(change.amount)}</span>{' '}
+            <span className="text-t3">지난 월말보다</span>
           </p>
-        )}
-      </section>
-      <section className="rounded-card bg-card px-card py-2">
-        <dl>
-          {rows.map(([label, value]) => (
-            <div key={label} className="flex min-h-touch items-center justify-between gap-4">
-              <dt className="text-t2">{label}</dt>
-              <dd className="num font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+          {change.note && <p className="pt-1 text-caption text-t3">지난 월말 기록 참고: {change.note}</p>}
+        </>
+      )}
+    </Card>
+  )
+}
+
+function SpendingCard({ data: { cashflow, budgets } }: { data: Dashboard }) {
+  const pockets = budgets.filter((b) => b.scope === 'payment_method').sort((a, b) => b.monthly_amount - a.monthly_amount)
+  return (
+    <Link to="/ledger" className="block rounded-card active:opacity-80">
+      <Card>
+        <h2 className="text-sub text-t2">{Number(currentMonth().slice(5))}월에 쓴 돈</h2>
+        <p className="num text-display">{won(cashflow.living)}</p>
+        {pockets.map((budget) => (
+          <BudgetBar key={budget.budget_id} budget={budget} />
+        ))}
+      </Card>
+    </Link>
+  )
+}
+
+function BudgetBar({ budget }: { budget: BudgetUsage }) {
+  const over = budget.remaining < 0
+  const percent = budget.monthly_amount > 0 ? Math.min(100, Math.max(0, (budget.used / budget.monthly_amount) * 100)) : 0
+  return (
+    <div className="pt-3">
+      <div className="flex justify-between gap-3 text-sub">
+        <span className="min-w-0 truncate text-t2">{budget.label}</span>
+        <span className={`num ${over ? 'font-semibold text-warn' : 'text-t2'}`}>
+          {won(Math.abs(budget.remaining))} {over ? '넘음' : '남음'}
+        </span>
+      </div>
+      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-field">
+        <div className={`h-full rounded-full ${over ? 'bg-warn' : 'bg-primary'}`} style={{ width: `${percent}%` }} />
+      </div>
     </div>
+  )
+}
+
+function AccountsCard({ data: { accounts } }: { data: Dashboard }) {
+  const sheet = useSheet()
+
+  function checkBalances() {
+    const first = accountsToCheck(accounts)[0]
+    if (first) sheet.open({ balance: first.account_id, next: '1' })
+    else showToast('오늘은 모든 통장을 확인했어요')
+  }
+
+  return (
+    <Card
+      title="통장"
+      action={
+        <button type="button" onClick={checkBalances} className="-mr-2 min-h-touch px-2 text-sub font-semibold text-primary-text">
+          잔액 맞추기
+        </button>
+      }
+    >
+      {accounts
+        .filter((account) => account.kind === 'checking')
+        .map((account) => (
+          <Row key={account.account_id} to={`/accounts/${account.account_id}`} label={accountName(account)} value={won(account.total_krw)} />
+        ))}
+    </Card>
+  )
+}
+
+function AssetsCard({ data: { netWorth } }: { data: Dashboard }) {
+  return (
+    <Card title="자산">
+      <Row to="/assets" label="현금" caption="통장, 예금, 적금" value={won(netWorth.cash)} />
+      <Row to="/invest" label="투자" value={won(netWorth.investment)} />
+      <Row to="/assets" label="부동산" value={won(netWorth.real_estate)} />
+      <Row to="/assets" label="대출" value={won(-netWorth.total_debt)} />
+    </Card>
   )
 }
