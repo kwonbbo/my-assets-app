@@ -79,6 +79,8 @@ function BudgetCard({ month }: { month: YearMonth }) {
 const ORDER = { payment_method: 0, category: 1, total: 2 }
 
 const spent = (flow: Cashflow) => flow.living + flow.interest + flow.installment_principal
+/** 가계부를 쓰지 않은 달은 대출 이자만 있어 비교가 안 되므로 막대를 그리지 않음 */
+const recorded = (flow: Cashflow) => flow.income > 0 || flow.living > 0
 
 function FlowCard({ month, onMonth }: { month: YearMonth; onMonth: (month: YearMonth) => void }) {
   const flows = useCashflow(month)
@@ -89,7 +91,7 @@ function FlowCard({ month, onMonth }: { month: YearMonth; onMonth: (month: YearM
       </Card>
     )
   }
-  const max = Math.max(1, ...flows.data.flatMap((flow) => [flow.income, spent(flow)]))
+  const max = Math.max(1, ...flows.data.filter(recorded).flatMap((flow) => [flow.income, spent(flow)]))
   const current = flows.data.find((flow) => flow.month === month)
   const height = (value: number) => `${Math.max(value > 0 ? 2 : 0, (value / max) * 100)}%`
 
@@ -117,7 +119,7 @@ function FlowCard({ month, onMonth }: { month: YearMonth; onMonth: (month: YearM
           >
             <span aria-hidden className="flex h-28 items-end justify-center gap-0.5">
               <span className="w-3 rounded-t-sm bg-income" style={{ height: height(flow.income) }} />
-              <span className="w-3 rounded-t-sm bg-primary" style={{ height: height(spent(flow)) }} />
+              <span className="w-3 rounded-t-sm bg-primary" style={{ height: recorded(flow) ? height(spent(flow)) : 0 }} />
             </span>
             <span className="mt-1 block">{Number(flow.month.slice(5))}월</span>
           </button>

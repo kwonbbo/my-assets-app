@@ -17,6 +17,8 @@
   --color-card: #ffffff; /* 카드 */
   --color-field: #f2f4f6; /* 카드 안의 입력창, 보조 버튼 */
   --color-line: #e5e8eb; /* 구분선 */
+  --color-track: #e5e8eb; /* 스위치 바탕 */
+  --color-thumb: #ffffff; /* 스위치에서 고른 쪽 */
   --color-scrim: rgb(0 0 0 / 0.4); /* 바텀시트 뒤 어두운 막 */
 
   /* 글자 */
@@ -191,6 +193,8 @@
     --color-card: #1d2129;
     --color-field: #2a303a;
     --color-line: #2a303a;
+    --color-track: #1d2129;
+    --color-thumb: #3a4250;
     --color-scrim: rgb(0 0 0 / 0.6);
     --color-t1: #f2f4f6;
     --color-t2: #b0b8c1;
@@ -215,6 +219,8 @@
   --color-card: #1d2129;
   --color-field: #2a303a;
   --color-line: #2a303a;
+  --color-track: #1d2129;
+  --color-thumb: #3a4250;
   --color-scrim: rgb(0 0 0 / 0.6);
   --color-t1: #f2f4f6;
   --color-t2: #b0b8c1;

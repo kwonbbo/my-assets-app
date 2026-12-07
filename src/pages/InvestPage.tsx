@@ -20,8 +20,16 @@ const CLASS: Record<AssetClass, { label: string; color: string }> = {
 
 export function InvestPage() {
   const portfolio = usePortfolio()
-  const accounts = useDashboard().data?.accounts ?? []
-  return <Page title="투자">{portfolio.data ? <Content portfolio={portfolio.data} accounts={accounts} /> : <QueryState query={portfolio} />}</Page>
+  const dashboard = useDashboard() // 계좌 이름
+  return (
+    <Page title="투자">
+      {portfolio.data && dashboard.data ? (
+        <Content portfolio={portfolio.data} accounts={dashboard.data.accounts} />
+      ) : (
+        <QueryState query={portfolio.data ? dashboard : portfolio} />
+      )}
+    </Page>
+  )
 }
 
 function Content({ portfolio, accounts }: { portfolio: Portfolio; accounts: Account[] }) {

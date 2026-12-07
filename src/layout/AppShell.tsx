@@ -44,7 +44,7 @@ export function AppShell() {
         <Toast />
       )}
       {/* 탭을 오가도 보던 위치를 기억 */}
-      <ScrollRestoration getKey={(location) => location.pathname} />
+      <ScrollRestoration getKey={({ pathname, search }) => pathname + (/[?&](review|q)=/.exec(search)?.[1] ?? '')} />
     </>
   )
 }

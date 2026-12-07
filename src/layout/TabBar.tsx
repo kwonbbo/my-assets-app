@@ -24,13 +24,13 @@ export function TabBar({ onAdd }: { onAdd: () => void }) {
 }
 
 function TabLink({ tab: { path, label, icon: Icon } }: { tab: Tab }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   return (
     <NavLink
       to={path}
       end
       onClick={(event) => {
-        if (pathname !== path) return
+        if (pathname !== path || search) return
         event.preventDefault() // 보고 있는 탭을 다시 누르면 맨 위로
         window.scrollTo({ top: 0, behavior: 'smooth' })
       }}

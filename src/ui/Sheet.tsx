@@ -80,5 +80,5 @@ export function Sheet({ title, onClose, onBack, keepOpen = false, children }: Sh
 
 /** 최종 전환 전까지만 보이는 안내 */
 export function TrialNotice() {
-  return <p className="text-caption text-warn">시험 중 · 저장한 내용은 최종 전환 때 지워져요</p>
+  return <p className="text-caption text-warn">시험 중 · 최종 전환 때 시트 내용으로 되돌아가요</p>
 }
