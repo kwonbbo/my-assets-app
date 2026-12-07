@@ -1,12 +1,10 @@
 /* 모든 화면에 깔리는 기본값 */
 @layer base {
-  html {
-    scrollbar-gutter: stable; /* PC 에서 창이 뜰 때 화면이 옆으로 밀리지 않게 */
-  }
-
-  /* 창이 떠 있는 동안 뒤 화면은 스크롤하지 않음 */
-  html:has(dialog[open]) {
-    overflow: hidden;
+  /* 입력창이 떠 있는 동안 뒤 화면이 같이 밀리지 않게 (터치 화면) */
+  @media (pointer: coarse) {
+    html:has(dialog[open]) {
+      overflow: hidden;
+    }
   }
 
   body {

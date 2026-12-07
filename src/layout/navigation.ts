@@ -32,6 +32,8 @@ export function useQuickAdd() {
   const params = new URLSearchParams(search)
 
   function open() {
+    // 빠르게 두 번 눌러도 한 번만 열기. 화면보다 먼저 바뀌는 실제 주소로 확인합니다.
+    if (new URLSearchParams(window.location.search).get('add') === 'expense') return
     params.set('add', 'expense')
     void navigate({ pathname, search: `?${params}` }, { preventScrollReset: true, state: { quickAdd: true } })
   }
