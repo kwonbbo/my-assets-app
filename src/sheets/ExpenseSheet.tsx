@@ -4,12 +4,15 @@ import { toAppError } from '../lib/errors'
 import { newId } from '../lib/id'
 import {
   undoTransaction,
+  undoUpdate,
   useCategories,
   useDashboard,
   usePaymentMethods,
   useRecentTransactions,
   useSaveTransaction,
+  useUpdateTransaction,
 } from '../queries'
+import type { Transaction } from '../services'
 import type { TransactionKind } from '../types/database.types'
 import { groupDigits, pressKey, type Key } from '../ui/amount'
 import { accountName, dayLabel, daysAgo, nowKst, won } from '../ui/format'
@@ -17,7 +20,7 @@ import { AmountForm, Keypad } from '../ui/Keypad'
 import { QueryState } from '../ui/QueryState'
 import { Sheet, TrialNotice, useCloseOnce } from '../ui/Sheet'
 import { showToast } from '../ui/toast-store'
-import { sortByUse, suggestTitles, topCombos, usualAccount, usualMethod } from './suggestions'
+import { sortByUse, suggestTitles, topCombos, usualAccount, usualMethod, type CategoryOption, type MethodOption } from './suggestions'
 
 interface Draft {
   kind: TransactionKind
@@ -26,43 +29,65 @@ interface Draft {
   methodId: string | null
   accountId: string | null // 이체일 때 돈이 나간 통장
   title: string
+  memo: string
   date: string
 }
 
-type View = 'main' | 'category' | 'method' | 'account' | 'title' | 'date'
+type View = 'main' | 'category' | 'method' | 'account' | 'title' | 'memo' | 'date'
 
 const VIEW_TITLE: Record<Exclude<View, 'main'>, string> = {
   category: '분류',
   method: '결제수단',
   account: '어느 통장에서 나갔나요?',
   title: '내용',
+  memo: '메모',
   date: '날짜',
 }
 
+/** 목록에 없으면(지금은 안 쓰는 분류 등) 앞에 붙임 */
+function withCurrent<T extends { id: string }>(items: T[], current: T | null | undefined): T[] {
+  return current && !items.some((item) => item.id === current.id) ? [current, ...items] : items
+}
+
+interface Props {
+  onClose: () => void
+  /** 있으면 새 입력이 아니라 이 내역을 수정 */
+  editing?: Transaction
+}
+
 /** 지출 · 수입 입력: 금액 → 자주 쓰는 조합 → 저장 */
-export function ExpenseSheet({ onClose }: { onClose: () => void }) {
+export function ExpenseSheet({ onClose, editing }: Props) {
   const { close } = useCloseOnce(onClose)
   const [id] = useState(newId) // 이 입력창의 고유 번호. 저장을 여러 번 눌러도 1건만 저장됨
   const [view, setView] = useState<View>('main')
+  const [touched, setTouched] = useState(false)
   const [draft, setDraft] = useState<Draft>(() => ({
-    kind: 'expense',
-    amount: '',
-    categoryId: null,
-    methodId: null,
-    accountId: null,
-    title: '',
-    date: todayKst(),
+    kind: editing?.kind ?? 'expense',
+    amount: editing ? String(editing.amount) : '',
+    categoryId: editing?.category_id ?? null,
+    methodId: editing?.payment_method_id ?? null,
+    accountId: editing?.account_id ?? null,
+    title: editing?.title ?? '',
+    memo: editing?.memo ?? '',
+    date: editing?.occurred_on ?? todayKst(),
   }))
-  const change = (patch: Partial<Draft>) => setDraft((before) => ({ ...before, ...patch }))
+  const [retype, setRetype] = useState(Boolean(editing)) // 수정할 때 첫 숫자는 원래 금액을 지우고 새로 입력
+  function change(patch: Partial<Draft>) {
+    setTouched(true)
+    setDraft((before) => ({ ...before, ...patch }))
+  }
 
   const categoriesQuery = useCategories(draft.kind)
   const methodsQuery = usePaymentMethods()
   const recentQuery = useRecentTransactions(draft.kind)
   const accounts = useDashboard().data?.accounts ?? []
-  const save = useSaveTransaction()
+  const create = useSaveTransaction()
+  const update = useUpdateTransaction()
+  const saving = create.isPending || update.isPending
+  const saveError = create.error ?? update.error
 
-  const categories = categoriesQuery.data ?? []
-  const methods = methodsQuery.data ?? []
+  const categories = withCurrent<CategoryOption>(categoriesQuery.data ?? [], editing?.category)
+  const methods = withCurrent<MethodOption>(methodsQuery.data ?? [], editing?.payment_method)
   const recent = recentQuery.data ?? []
   const category = categories.find((c) => c.id === draft.categoryId)
   const method = methods.find((m) => m.id === draft.methodId)
@@ -77,6 +102,12 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
     setView('main')
   }
 
+  function type(key: Key) {
+    const start = retype && key !== 'back' ? '' : draft.amount
+    setRetype(false)
+    change({ amount: pressKey(start, key, { digits: 9, decimals: 0 }) })
+  }
+
   function switchKind(kind: TransactionKind) {
     if (kind !== draft.kind) change({ kind, categoryId: null, methodId: null, accountId: null })
   }
@@ -84,10 +115,33 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
   const problem = !(amount > 0) ? '금액을 눌러 주세요' : !category ? '분류를 골라 주세요' : null
 
   async function submit() {
-    if (problem || !category || save.isPending) return
+    if (problem || !category || saving) return
     const title = draft.title.trim() || category.name
     try {
-      const saved = await save.mutateAsync({
+      if (editing) {
+        await update.mutateAsync({
+          id: editing.id,
+          patch: {
+            occurredOn: draft.date,
+            amount,
+            categoryId: category.id,
+            title,
+            paymentMethodId: draft.methodId,
+            accountId: draft.accountId,
+            memo: draft.memo,
+            needsReview: false, // 고쳤으면 확인한 것
+          },
+        })
+        showToast('수정했어요', {
+          label: '되돌리기',
+          run: async () => {
+            await undoUpdate(editing)
+            showToast('되돌렸어요')
+          },
+        })
+        return close()
+      }
+      const saved = await create.mutateAsync({
         id,
         kind: draft.kind,
         occurredOn: draft.date,
@@ -97,6 +151,7 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
         title,
         paymentMethodId: draft.methodId,
         accountId: draft.accountId,
+        memo: draft.memo,
       })
       showToast(`${title} ${won(saved.amount)} 저장했어요`, {
         label: '되돌리기',
@@ -107,7 +162,7 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
       })
       close()
     } catch {
-      // 오류는 save.error 로 저장 버튼 위에 보여 주고, 입력한 값은 그대로 둡니다.
+      // 오류는 saveError 로 저장 버튼 위에 보여 주고, 입력한 값은 그대로 둡니다.
     }
   }
 
@@ -161,6 +216,7 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
               }}
             />
           )}
+          {view === 'memo' && <MemoEditor value={draft.memo} onType={(memo) => change({ memo })} onDone={() => setView('main')} />}
           {view === 'date' && (
             <DatePicker
               value={draft.date}
@@ -178,8 +234,8 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
   const loading = [categoriesQuery, methodsQuery].find((query) => !query.data)
 
   return (
-    <Sheet title={<KindSwitch kind={draft.kind} onChange={switchKind} />} onClose={close} keepOpen={draft.amount !== ''}>
-      <AmountForm onKey={(key: Key) => change({ amount: pressKey(draft.amount, key, { digits: 9, decimals: 0 }) })} onSubmit={() => void submit()}>
+    <Sheet title={editing ? '내역 수정' : <KindSwitch kind={draft.kind} onChange={switchKind} />} onClose={close} keepOpen={touched}>
+      <AmountForm onKey={type} onSubmit={() => void submit()}>
         <div className="min-h-0 flex-1 overflow-y-auto px-card">
           <TrialNotice />
           <p aria-live="polite" className={`num py-2 text-display ${draft.amount ? '' : 'text-t3'}`}>
@@ -193,6 +249,11 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
               <Field label="결제수단" value={method?.name} onClick={() => setView('method')} />
               <Field label="내용" value={draft.title || undefined} placeholder={category?.name ?? '안 적어도 돼요'} onClick={() => setView('title')} />
               <Field label="날짜" value={dayLabel(draft.date)} onClick={() => setView('date')} />
+              {editing && (
+                <div className="col-span-2 grid">
+                  <Field label="메모" value={draft.memo || undefined} placeholder="없음" onClick={() => setView('memo')} />
+                </div>
+              )}
               {isTransfer && (
                 <div className="col-span-2 grid">
                   <Field label="나간 통장" value={account && accountName(account)} placeholder="선택 안 함" onClick={() => setView('account')} />
@@ -220,19 +281,19 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
             })}
           </div>
           <div className="px-card">
-            <Keypad onKey={(key) => change({ amount: pressKey(draft.amount, key, { digits: 9, decimals: 0 }) })} />
-            {save.error && (
+            <Keypad onKey={type} />
+            {saveError && (
               <p role="alert" className="pb-2 text-sub text-rise">
-                {toAppError(save.error).message}
+                {toAppError(saveError).message}
               </p>
             )}
             <button
               type="button"
               onClick={() => void submit()}
-              disabled={problem !== null || save.isPending}
+              disabled={problem !== null || saving}
               className="mt-1 h-button w-full rounded-button bg-primary font-semibold text-on-primary active:bg-primary-press disabled:bg-field disabled:text-t3"
             >
-              {problem ?? (save.isPending ? '저장 중…' : '저장')}
+              {problem ?? (saving ? '저장 중…' : '저장')}
             </button>
           </div>
         </div>
@@ -331,6 +392,25 @@ function TitlePicker({ value, suggestions, onType, onPick, onDone }: TitlePicker
         ))}
       </ul>
     </form>
+  )
+}
+
+function MemoEditor({ value, onType, onDone }: { value: string; onType: (memo: string) => void; onDone: () => void }) {
+  return (
+    <>
+      <textarea
+        autoFocus
+        aria-label="메모"
+        rows={4}
+        maxLength={500}
+        value={value}
+        onChange={(event) => onType(event.target.value)}
+        className="w-full rounded-field bg-field p-4"
+      />
+      <button type="button" onClick={onDone} className="mt-2 h-button w-full rounded-button bg-primary font-semibold text-on-primary">
+        완료
+      </button>
+    </>
   )
 }
 

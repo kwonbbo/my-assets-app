@@ -2,9 +2,10 @@ import { Link } from 'react-router'
 import { useSheet } from '../layout/navigation'
 import { Page } from '../layout/Page'
 import { currentMonth } from '../lib/date'
-import { useDashboard } from '../queries'
-import type { BudgetUsage, Dashboard } from '../services'
+import { useDashboard, useReviewTransactions } from '../queries'
+import type { Dashboard } from '../services'
 import { accountsToCheck } from '../sheets/balance-order'
+import { BudgetBar } from '../ui/BudgetBar'
 import { Card, Row } from '../ui/Card'
 import { accountName, signed, won } from '../ui/format'
 import { QueryState } from '../ui/QueryState'
@@ -23,6 +24,7 @@ function Content({ data }: { data: Dashboard }) {
           <p className="rounded-card bg-warn-weak p-card text-sub text-warn">시세나 백업이 제때 되지 않았어요. 금액이 조금 다를 수 있어요.</p>
         )}
         <NetWorthCard data={data} />
+        <ReviewCard />
         <SpendingCard data={data} />
       </div>
       <div className="grid grid-cols-1 gap-stack">
@@ -66,21 +68,13 @@ function SpendingCard({ data: { cashflow, budgets } }: { data: Dashboard }) {
   )
 }
 
-function BudgetBar({ budget }: { budget: BudgetUsage }) {
-  const over = budget.remaining < 0
-  const percent = budget.monthly_amount > 0 ? Math.min(100, Math.max(0, (budget.used / budget.monthly_amount) * 100)) : 0
+function ReviewCard() {
+  const count = useReviewTransactions().data?.length ?? 0
+  if (count === 0) return null
   return (
-    <div className="pt-3">
-      <div className="flex justify-between gap-3 text-sub">
-        <span className="min-w-0 truncate text-t2">{budget.label}</span>
-        <span className={`num ${over ? 'font-semibold text-warn' : 'text-t2'}`}>
-          {won(Math.abs(budget.remaining))} {over ? '넘음' : '남음'}
-        </span>
-      </div>
-      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-field">
-        <div className={`h-full rounded-full ${over ? 'bg-warn' : 'bg-primary'}`} style={{ width: `${percent}%` }} />
-      </div>
-    </div>
+    <section className="rounded-card bg-card px-card py-1">
+      <Row to="/ledger?review=1" label="확인이 필요한 내역" value={<span className="text-warn">{count}건</span>} />
+    </section>
   )
 }
 

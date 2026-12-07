@@ -45,3 +45,36 @@ export function nowKst(): string {
 export function accountName(account: Pick<Account, 'name' | 'nickname'>): string {
   return account.nickname ?? account.name
 }
+
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+/** 7일 월요일. 달이 섞인 목록에서는 12월 7일 월요일 */
+export function dayHeading(date: string, withMonth: boolean): string {
+  const weekday = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]
+  return `${withMonth ? dayLabelFull(date) : `${Number(date.slice(8))}일`} ${weekday}요일`
+}
+
+function dayLabelFull(date: string): string {
+  return date.slice(0, 4) === todayKst().slice(0, 4) ? monthDay(date) : `${date.slice(0, 4)}년 ${monthDay(date)}`
+}
+
+/** 2026-12 → 12월, 올해가 아니면 2025년 12월 */
+export function monthLabel(month: string): string {
+  const text = `${Number(month.slice(5, 7))}월`
+  return month.slice(0, 4) === todayKst().slice(0, 4) ? text : `${month.slice(0, 4)}년 ${text}`
+}
+
+/** 12.34 → 12.3% */
+export function percent(value: number): string {
+  return `${value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}%`
+}
+
+/** 소수점은 있는 만큼만 (최대 6자리) */
+export function quantity(value: number): string {
+  return value.toLocaleString('ko-KR', { maximumFractionDigits: 6 })
+}
+
+/** 손익 글자색. 투자 손익과 순자산 증감에만 씁니다. */
+export function gainColor(value: number): string {
+  return value > 0 ? 'text-rise' : value < 0 ? 'text-fall' : 'text-t2'
+}

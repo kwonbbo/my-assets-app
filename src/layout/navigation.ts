@@ -22,7 +22,17 @@ export function useIsTabPage(): boolean {
   return TABS.some((tab) => tab.path === path)
 }
 
-const SHEET_KEYS = ['add', 'balance', 'next'] as const
+/** 앞 화면으로. 이 화면으로 바로 들어와 돌아갈 곳이 없으면 fallback 으로 */
+export function useGoBack(fallback: string): () => void {
+  const navigate = useNavigate()
+  return () => {
+    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (index > 0) void navigate(-1)
+    else void navigate(fallback, { replace: true })
+  }
+}
+
+const SHEET_KEYS = ['add', 'edit', 'balance', 'next'] as const
 type SheetParams = Partial<Record<(typeof SHEET_KEYS)[number], string>>
 
 function withSheet(search: string, sheet: SheetParams): string {
@@ -36,6 +46,7 @@ function withSheet(search: string, sheet: SheetParams): string {
 /**
  * 입력창(시트). 열림 상태를 주소에 두어서 뒤로가기로 닫히고, 홈 화면 아이콘의 바로가기로도 열립니다.
  * - ?add=expense            지출 입력
+ * - ?edit={거래 id}          내역 수정
  * - ?balance={계좌 id}       잔액 수정. &next=1 이면 여러 통장을 이어서
  */
 export function useSheet() {
@@ -63,5 +74,5 @@ export function useSheet() {
     }
   }
 
-  return { add: params.get('add'), balance: params.get('balance'), chain: params.has('next'), open, swap, close }
+  return { add: params.get('add'), edit: params.get('edit'), balance: params.get('balance'), chain: params.has('next'), open, swap, close }
 }

@@ -5,9 +5,12 @@ import type { Category, PaymentMethod, Transaction } from '../services'
  * 급여·반복처럼 자동으로 들어온 거래는 손으로 입력할 일이 없으므로 뺍니다.
  */
 
+export type CategoryOption = Pick<Category, 'id' | 'name'>
+export type MethodOption = Pick<PaymentMethod, 'id' | 'name' | 'kind'>
+
 export interface Combo {
-  category: Category
-  method: PaymentMethod
+  category: CategoryOption
+  method: MethodOption
 }
 
 export interface TitleSuggestion {
@@ -30,7 +33,7 @@ function rank<T>(items: T[], keyOf: (item: T) => string): T[] {
 }
 
 /** 자주 쓰는 분류 + 결제수단 조합 */
-export function topCombos(rows: Transaction[], categories: Category[], methods: PaymentMethod[], limit = 6): Combo[] {
+export function topCombos(rows: Transaction[], categories: CategoryOption[], methods: MethodOption[], limit = 6): Combo[] {
   return rank(manual(rows), (row) => `${row.category_id}|${row.payment_method_id}`)
     .flatMap((row) => {
       const category = categories.find((c) => c.id === row.category_id)
@@ -48,7 +51,7 @@ export function sortByUse<T extends { id: string }>(items: T[], rows: Transactio
 }
 
 /** 이 분류에서 가장 많이 쓴 결제수단 */
-export function usualMethod(rows: Transaction[], categoryId: string, methods: PaymentMethod[]): string | null {
+export function usualMethod(rows: Transaction[], categoryId: string, methods: MethodOption[]): string | null {
   const used = rank(
     manual(rows).filter((row) => row.category_id === categoryId && methods.some((m) => m.id === row.payment_method_id)),
     (row) => row.payment_method_id ?? '',

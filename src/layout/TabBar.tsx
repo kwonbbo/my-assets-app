@@ -5,7 +5,7 @@ import { TABS, type Tab } from './navigation'
 /** 폰의 하단 탭바. 제스처 바 높이만큼 아래를 비웁니다. */
 export function TabBar({ onAdd }: { onAdd: () => void }) {
   return (
-    <nav aria-label="주 메뉴" className="pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card wide:hidden">
+    <nav aria-label="주 메뉴" className="hide-while-typing pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card wide:hidden">
       <div className="grid h-tabbar grid-cols-5">
         {TABS.slice(0, 2).map((tab) => (
           <TabLink key={tab.path} tab={tab} />

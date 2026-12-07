@@ -1,12 +1,19 @@
-import { QueryClient, useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient, useMutation, useQuery } from '@tanstack/react-query'
+import type { YearMonth } from '../lib/date'
 import { toAppError } from '../lib/errors'
 import {
   createExpense,
   createIncome,
   deleteTransaction,
   getDashboard,
+  getPortfolio,
+  getReceiptUrl,
+  getTransaction,
+  listBudgetUsage,
   listCashEntries,
+  listCashflow,
   listCategories,
+  listCategorySpending,
   listPaymentMethods,
   listProperties,
   listTransactions,
@@ -50,6 +57,70 @@ export function useProperties() {
 
 export function useCashEntries(accountId: string) {
   return useQuery({ queryKey: ['money', 'cash-entries', accountId], queryFn: () => listCashEntries(accountId) })
+}
+
+/** 한 달 내역 전체. 거르기는 화면에서 바로 합니다. */
+export function useMonthTransactions(month: YearMonth) {
+  return useQuery({
+    queryKey: ['money', 'month', month],
+    queryFn: async () => (await listTransactions({ month, limit: 500 })).rows,
+  })
+}
+
+/** 달과 상관없이 '확인 필요'인 내역 */
+export function useReviewTransactions() {
+  return useQuery({
+    queryKey: ['money', 'review'],
+    queryFn: async () => (await listTransactions({ needsReview: true, limit: 500 })).rows,
+  })
+}
+
+export function useSearchTransactions(search: string) {
+  return useQuery({
+    queryKey: ['money', 'search', search],
+    queryFn: () => listTransactions({ search, limit: 100 }),
+    enabled: search !== '',
+    placeholderData: keepPreviousData, // 글자를 치는 동안 앞 결과를 유지
+  })
+}
+
+export function useTransaction(id: string) {
+  return useQuery({
+    queryKey: ['money', 'transaction', id],
+    queryFn: () => getTransaction(id),
+    // 목록에서 눌렀으면 이미 있는 내용을 먼저 보여 줌
+    placeholderData: () =>
+      queryClient
+        .getQueriesData<Transaction[]>({ queryKey: ['money'], predicate: ({ queryKey }) => queryKey[1] === 'month' || queryKey[1] === 'review' })
+        .flatMap(([, rows]) => rows ?? [])
+        .find((row) => row.id === id),
+  })
+}
+
+export function useReceiptUrl(transaction: Transaction) {
+  return useQuery({
+    queryKey: ['receipt', transaction.id, transaction.receipt_path],
+    queryFn: () => getReceiptUrl(transaction),
+    enabled: Boolean(transaction.receipt_path ?? transaction.receipt_legacy_url),
+    staleTime: 300_000, // 주소가 10분 동안만 열림
+  })
+}
+
+/** 고른 달까지 6개월 흐름. 마지막이 고른 달 */
+export function useCashflow(month: YearMonth) {
+  return useQuery({ queryKey: ['money', 'cashflow', month], queryFn: () => listCashflow(6, month) })
+}
+
+export function useCategorySpending(month: YearMonth) {
+  return useQuery({ queryKey: ['money', 'category-spending', month], queryFn: () => listCategorySpending(month) })
+}
+
+export function useBudgetUsage(month: YearMonth) {
+  return useQuery({ queryKey: ['money', 'budgets', month], queryFn: () => listBudgetUsage(month) })
+}
+
+export function usePortfolio() {
+  return useQuery({ queryKey: ['money', 'portfolio'], queryFn: getPortfolio })
 }
 
 /** 최근 거래 200건. 자주 쓰는 조합과 가게를 고르는 데 씁니다. */
@@ -99,6 +170,19 @@ export function useSaveTransaction() {
   return useMutation({ mutationFn: saveTransaction, onSuccess: refreshMoney })
 }
 
+export type TransactionPatch = Parameters<typeof updateTransaction>[1]
+
+export function useUpdateTransaction() {
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: TransactionPatch }) => updateTransaction(id, patch),
+    onSuccess: refreshMoney,
+  })
+}
+
+export function useDeleteTransaction() {
+  return useMutation({ mutationFn: deleteTransaction, onSuccess: refreshMoney })
+}
+
 export function useSetBalance() {
   return useMutation({ mutationFn: setAccountBalance, onSuccess: refreshMoney })
 }
@@ -107,6 +191,22 @@ export function useSetBalance() {
 
 export async function undoTransaction(id: string): Promise<void> {
   await deleteTransaction(id)
+  refreshMoney()
+}
+
+/** 수정하기 전 값으로 */
+export async function undoUpdate(before: Transaction): Promise<void> {
+  await updateTransaction(before.id, {
+    occurredOn: before.occurred_on,
+    occurredTime: before.occurred_time,
+    amount: before.amount,
+    categoryId: before.category_id,
+    title: before.title,
+    paymentMethodId: before.payment_method_id,
+    accountId: before.account_id,
+    memo: before.memo,
+    needsReview: before.needs_review,
+  })
   refreshMoney()
 }
 

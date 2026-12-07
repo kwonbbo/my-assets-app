@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { useAuth } from '../auth'
 import { Page } from '../layout/Page'
 import { toAppError } from '../lib/errors'
+import { useReviewTransactions } from '../queries'
 import { signOut } from '../services'
+import { Card, Row } from '../ui/Card'
 
 export function MorePage() {
   const { user } = useAuth()
+  const reviewCount = useReviewTransactions().data?.length
   const [error, setError] = useState('')
 
   async function handleSignOut() {
@@ -19,20 +22,25 @@ export function MorePage() {
 
   return (
     <Page title="전체">
-      <section className="rounded-card bg-card px-card py-2">
-        <div className="flex min-h-row items-center justify-between gap-4">
-          <span className="shrink-0 text-t2">로그인 계정</span>
-          <span className="min-w-0 truncate">{user?.email}</span>
-        </div>
-        <button type="button" onClick={() => void handleSignOut()} className="min-h-row w-full text-left">
-          로그아웃
-        </button>
-      </section>
-      {error && (
-        <p role="alert" className="mt-3 text-rise">
-          {error}
-        </p>
-      )}
+      <div className="grid grid-cols-1 items-start gap-stack desk:grid-cols-2">
+        <Card title="관리">
+          <Row to="/assets" label="자산 전체" caption="모든 계좌, 부동산, 대출" value="" />
+          <Row to="/ledger?review=1" label="확인이 필요한 내역" value={reviewCount === undefined ? '' : `${reviewCount}건`} />
+          <Row to="/ledger?view=analysis" label="지출 분석" value="" />
+          <Row to="/invest?view=share" label="투자 비중" value="" />
+        </Card>
+        <Card title="계정">
+          <p className="min-h-touch truncate text-t2">{user?.email}</p>
+          <button type="button" onClick={() => void handleSignOut()} className="min-h-row w-full text-left">
+            로그아웃
+          </button>
+          {error && (
+            <p role="alert" className="text-sub text-rise">
+              {error}
+            </p>
+          )}
+        </Card>
+      </div>
     </Page>
   )
 }

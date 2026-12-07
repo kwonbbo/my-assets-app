@@ -5,6 +5,11 @@
     html:has(dialog[open]) {
       overflow: hidden;
     }
+
+    /* 검색어를 치는 동안 하단 탭바가 키보드 위로 올라오지 않게 */
+    html:has(main input:focus) .hide-while-typing {
+      display: none;
+    }
   }
 
   body {

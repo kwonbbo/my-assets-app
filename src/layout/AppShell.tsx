@@ -1,6 +1,7 @@
 import { Outlet, ScrollRestoration } from 'react-router'
 import { useWarmUp } from '../queries'
 import { BalanceSheet } from '../sheets/BalanceSheet'
+import { EditSheet } from '../sheets/EditSheet'
 import { ExpenseSheet } from '../sheets/ExpenseSheet'
 import { Toast } from '../ui/Toast'
 import { useIsTabPage, useSheet } from './navigation'
@@ -30,6 +31,8 @@ export function AppShell() {
       {isTabPage && <TabBar onAdd={openExpense} />}
       {sheet.add ? (
         <ExpenseSheet onClose={sheet.close} />
+      ) : sheet.edit ? (
+        <EditSheet key={sheet.edit} id={sheet.edit} onClose={sheet.close} />
       ) : sheet.balance ? (
         <BalanceSheet
           accountId={sheet.balance}

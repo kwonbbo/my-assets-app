@@ -1,6 +1,6 @@
 import { ChevronLeft } from 'lucide-react'
 import { useSyncExternalStore, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useGoBack } from './navigation'
 
 export interface HeaderProps {
   title: string
@@ -12,15 +12,8 @@ export interface HeaderProps {
 
 /** 위에 고정되는 제목 줄. 스크롤하면 아래에 얇은 선이 생깁니다. */
 export function Header({ title, back, actions }: HeaderProps) {
-  const navigate = useNavigate()
+  const goBack = useGoBack(back ?? '/')
   const scrolled = useScrolled()
-
-  function goBack() {
-    // 이 화면으로 바로 들어와 돌아갈 곳이 없으면 back 주소로
-    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0
-    if (index > 0) void navigate(-1)
-    else if (back) void navigate(back, { replace: true })
-  }
 
   return (
     <header
