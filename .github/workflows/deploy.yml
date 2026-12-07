@@ -1,8 +1,7 @@
 name: 배포
 
 on:
-  push:
-    branches: [main]
+  push: # 모든 브랜치에서 빌드를 검사하고, main 만 배포
   workflow_dispatch:
 
 permissions:
@@ -11,7 +10,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: ${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,11 +23,13 @@ jobs:
           node-version: 24
       - run: npm install
       - run: npm run build
+      - run: cp dist/index.html dist/404.html # /ledger 같은 주소에서 새로고침해도 앱이 열리게
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
