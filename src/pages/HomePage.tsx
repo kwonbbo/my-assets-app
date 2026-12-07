@@ -2,12 +2,12 @@ import { Link } from 'react-router'
 import { useSheet } from '../layout/navigation'
 import { Page } from '../layout/Page'
 import { currentMonth } from '../lib/date'
-import { useDashboard, useReviewTransactions } from '../queries'
+import { useAlertKeyInfo, useAlerts, useDashboard, useReviewTransactions } from '../queries'
 import type { Dashboard } from '../services'
 import { accountsToCheck } from '../sheets/balance-order'
 import { BudgetBar } from '../ui/BudgetBar'
 import { Card, Row } from '../ui/Card'
-import { accountName, signed, won } from '../ui/format'
+import { accountName, isOlderThan, signed, won } from '../ui/format'
 import { QueryState } from '../ui/QueryState'
 import { showToast } from '../ui/toast-store'
 
@@ -25,6 +25,7 @@ function Content({ data }: { data: Dashboard }) {
         )}
         <NetWorthCard data={data} />
         <ReviewCard />
+        <AlertCard />
         <SpendingCard data={data} />
       </div>
       <div className="grid grid-cols-1 gap-stack">
@@ -74,6 +75,20 @@ function ReviewCard() {
   return (
     <section className="rounded-card bg-card px-card py-1">
       <Row to="/ledger?review=1" label="확인이 필요한 내역" value={<span className="text-warn">{count}건</span>} />
+    </section>
+  )
+}
+
+/** 카드 알림을 연결했는데 손볼 것이 있을 때만 */
+function AlertCard() {
+  const key = useAlertKeyInfo().data
+  const unread = useAlerts().data?.unread.length ?? 0
+  const silent = key ? isOlderThan(key.lastUsedAt ?? key.createdAt, 3) : false
+  if (!silent && unread === 0) return null
+  return (
+    <section className="rounded-card bg-card px-card py-1">
+      {unread > 0 && <Row to="/alerts" label="읽지 못한 카드 알림" value={<span className="text-warn">{unread}건</span>} />}
+      {silent && <Row to="/alerts" label="카드 알림이 3일째 없어요" caption="MacroDroid가 켜져 있는지 확인해 주세요" value="" />}
     </section>
   )
 }

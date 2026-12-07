@@ -1,4 +1,5 @@
 export * from './accounts.service'
+export * from './alerts.service'
 export * from './assets.service'
 export * from './auth.service'
 export * from './cashflow.service'

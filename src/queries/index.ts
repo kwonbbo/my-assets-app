@@ -5,10 +5,13 @@ import {
   createExpense,
   createIncome,
   deleteTransaction,
+  dismissAlert,
+  getAlertKeyInfo,
   getDashboard,
   getPortfolio,
   getReceiptUrl,
   getTransaction,
+  listAlerts,
   listBudgetUsage,
   listCashEntries,
   listCashflow,
@@ -17,6 +20,7 @@ import {
   listPaymentMethods,
   listProperties,
   listTransactions,
+  rotateAlertKey,
   setAccountBalance,
   undoSetBalance,
   updateTransaction,
@@ -123,6 +127,14 @@ export function usePortfolio() {
   return useQuery({ queryKey: ['money', 'portfolio'], queryFn: getPortfolio })
 }
 
+export function useAlerts() {
+  return useQuery({ queryKey: ['money', 'alerts'], queryFn: listAlerts })
+}
+
+export function useAlertKeyInfo() {
+  return useQuery({ queryKey: ['alert-key'], queryFn: getAlertKeyInfo })
+}
+
 /** 최근 거래 200건. 자주 쓰는 조합과 가게를 고르는 데 씁니다. */
 export function useRecentTransactions(kind: TransactionKind) {
   return useQuery({
@@ -185,6 +197,21 @@ export function useDeleteTransaction() {
 
 export function useSetBalance() {
   return useMutation({ mutationFn: setAccountBalance, onSuccess: refreshMoney })
+}
+
+export function useRotateAlertKey() {
+  return useMutation({
+    mutationFn: rotateAlertKey,
+    gcTime: 0, // 키를 메모리에 남기지 않음
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['alert-key'] }),
+  })
+}
+
+export function useDismissAlert() {
+  return useMutation({
+    mutationFn: dismissAlert,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['money', 'alerts'] }),
+  })
 }
 
 /* ── 되돌리기 ─────────────────────────────────────────── */

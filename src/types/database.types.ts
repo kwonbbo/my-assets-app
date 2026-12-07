@@ -38,6 +38,8 @@ export type RepayMethod = 'equal_principal' | 'equal_payment' | 'bullet'
 export type QuoteMarket = 'KRX' | 'US'
 export type JobName = 'import' | 'prices' | 'recurring' | 'loan_payments' | 'snapshot' | 'backup'
 export type JobState = 'ok' | 'partial' | 'error'
+export type AlertStatus = 'recorded' | 'matched' | 'canceled' | 'unread' | 'dismissed'
+export type AlertKind = 'approve' | 'cancel' | 'decline'
 export type PriceSource = 'auto' | 'manual' | 'none'
 export type BudgetScope = 'total' | 'category' | 'payment_method'
 
@@ -187,6 +189,33 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      card_alerts: {
+        Row: {
+          id: string
+          user_id: string
+          received_at: string
+          fingerprint: string
+          app: string | null
+          title: string | null
+          body: string | null
+          status: AlertStatus
+          kind: AlertKind | null
+          issuer: string | null
+          last4: string | null
+          amount: number | null
+          occurred_on: DateString | null
+          occurred_time: string | null
+          merchant: string | null
+          installment: string | null
+          cumulative: number | null
+          payment_method_id: string | null
+          transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: never
+        Update: { status?: 'dismissed' }
+        Relationships: []
       }
       cash_entries: {
         Row: {
@@ -1043,6 +1072,7 @@ export type Database = {
       }
     }
     Functions: {
+      alert_key_info: { Args: Record<PropertyKey, never>; Returns: { created_at: string; last_used_at: string | null }[] }
       budget_usage: {
         Args: { p_month?: MonthString }
         Returns: {
@@ -1063,6 +1093,7 @@ export type Database = {
         Returns: { quantity: number; avg_price: number; avg_fx: number; realized_krw: number }[]
       }
       latest_usd_krw: { Args: Record<PropertyKey, never>; Returns: number | null }
+      rotate_alert_key: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never

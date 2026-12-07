@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { useAuth } from '../auth'
 import { Page } from '../layout/Page'
 import { toAppError } from '../lib/errors'
-import { useReviewTransactions } from '../queries'
+import { useAlerts, useReviewTransactions } from '../queries'
 import { signOut } from '../services'
 import { Card, Row } from '../ui/Card'
 
 export function MorePage() {
   const { user } = useAuth()
   const reviewCount = useReviewTransactions().data?.length
+  const unread = useAlerts().data?.unread.length
   const [error, setError] = useState('')
 
   async function handleSignOut() {
@@ -26,6 +27,7 @@ export function MorePage() {
         <Card title="관리">
           <Row to="/assets" label="자산 전체" caption="모든 계좌, 부동산, 대출" value="" />
           <Row to="/ledger?review=1" label="확인이 필요한 내역" value={reviewCount === undefined ? '' : `${reviewCount}건`} />
+          <Row to="/alerts" label="카드 알림" caption="결제하면 자동으로 기록" value={unread ? `${unread}건` : ''} />
           <Row to="/ledger?view=analysis" label="지출 분석" value="" />
           <Row to="/invest?view=share" label="투자 비중" value="" />
         </Card>

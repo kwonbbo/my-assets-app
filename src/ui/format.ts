@@ -78,3 +78,15 @@ export function quantity(value: number): string {
 export function gainColor(value: number): string {
   return value > 0 ? 'text-rise' : value < 0 ? 'text-fall' : 'text-t2'
 }
+
+const dateTime = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short', timeStyle: 'short' })
+
+/** 서버가 준 시각 → 오늘 18:54, 12월 7일 09:05 */
+export function timeLabel(timestamp: string): string {
+  const [date, time] = dateTime.format(new Date(timestamp)).split(' ')
+  return `${dayLabel(date)} ${time}`
+}
+
+export function isOlderThan(timestamp: string, days: number): boolean {
+  return Date.now() - Date.parse(timestamp) > days * 86_400_000
+}
