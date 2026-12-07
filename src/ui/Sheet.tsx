@@ -1,5 +1,5 @@
 import { ChevronLeft, X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { Toast } from './Toast'
 
 /**
@@ -36,7 +36,8 @@ interface SheetProps {
 export function Sheet({ title, onClose, onBack, keepOpen = false, children }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
 
-  useEffect(() => {
+  // 안쪽 입력 영역이 초점을 가져가기 전에 먼저 열기
+  useLayoutEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal()
   }, [])
 
@@ -54,7 +55,7 @@ export function Sheet({ title, onClose, onBack, keepOpen = false, children }: Sh
       onClick={(event) => {
         if (event.target === event.currentTarget && !keepOpen) onClose() // 바깥을 누름
       }}
-      className="mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-none flex-col overflow-hidden rounded-t-sheet bg-card text-t1 shadow-sheet backdrop:bg-scrim open:flex wide:my-auto wide:max-w-dialog wide:rounded-b-sheet wide:shadow-float"
+      className="mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-none flex-col overflow-hidden rounded-t-sheet bg-card text-t1 shadow-sheet backdrop:bg-scrim open:flex wide:my-auto wide:max-w-dialog short:max-w-page wide:rounded-b-sheet wide:shadow-float"
     >
       <div className="pb-safe flex min-h-0 flex-1 flex-col">
         <Toast inSheet />

@@ -30,7 +30,7 @@ export function AccountPage() {
   return (
     <Page title={account ? accountName(account) : '계좌'} back="/">
       {account ? (
-        <div className="grid items-start gap-stack desk:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-stack desk:grid-cols-2">
           <BalanceCard account={account} />
           <LedgerCard accountId={accountId} />
         </div>
@@ -54,7 +54,7 @@ function BalanceCard({ account }: { account: Account }) {
           {usd(account.usd_balance)} + {won(account.krw_balance)}
         </p>
       )}
-      {account.krw_as_of && <p className="text-sub text-t3">{dayLabel(account.krw_as_of)} 확인</p>}
+      {account.krw_as_of && account.brokerage_type !== 'overseas' && <p className="text-sub text-t3">{dayLabel(account.krw_as_of)} 확인</p>}
       <button
         type="button"
         onClick={() => sheet.open({ balance: account.account_id })}

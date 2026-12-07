@@ -18,7 +18,7 @@ export function AssetsPage() {
   return (
     <Page title="자산 전체" back="/">
       {dashboard.data ? (
-        <div className="grid items-start gap-stack desk:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-stack desk:grid-cols-2">
           {GROUPS.map(({ title, kinds }) => (
             <Card key={title} title={title}>
               {dashboard.data.accounts

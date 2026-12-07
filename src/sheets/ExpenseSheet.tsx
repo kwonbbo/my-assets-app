@@ -191,7 +191,7 @@ export function ExpenseSheet({ onClose }: { onClose: () => void }) {
             <div className="grid grid-cols-2 gap-2">
               <Field label="분류" value={category?.name} onClick={() => setView('category')} />
               <Field label="결제수단" value={method?.name} onClick={() => setView('method')} />
-              <Field label="내용" value={draft.title || undefined} placeholder={category?.name} onClick={() => setView('title')} />
+              <Field label="내용" value={draft.title || undefined} placeholder={category?.name ?? '안 적어도 돼요'} onClick={() => setView('title')} />
               <Field label="날짜" value={dayLabel(draft.date)} onClick={() => setView('date')} />
               {isTransfer && (
                 <div className="col-span-2 grid">

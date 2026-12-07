@@ -124,6 +124,9 @@
   --shadow-sheet: 0 -4px 24px var(--shade); /* 바텀시트 */
 }
 
+/* 폰을 가로로 눕혔을 때. 입력창을 좌우로 나눕니다. */
+@custom-variant short (@media (min-width: 37.5rem) and (max-height: 30rem));
+
 /* 금액 · 수익률 · 비중에는 항상 num: 자릿폭 고정, 줄바꿈 없음 */
 @utility num {
   font-variant-numeric: tabular-nums;

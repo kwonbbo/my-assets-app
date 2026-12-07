@@ -48,7 +48,7 @@ export function AmountForm({ onKey, onSubmit, children }: AmountFormProps) {
   }
 
   return (
-    <div ref={root} tabIndex={-1} onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 flex-col outline-none">
+    <div ref={root} tabIndex={-1} onKeyDown={handleKeyDown} className="flex min-h-0 flex-1 flex-col outline-none short:flex-row short:*:w-1/2 short:*:overflow-y-auto">
       {children}
     </div>
   )

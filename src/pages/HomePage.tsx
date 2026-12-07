@@ -17,15 +17,15 @@ export function HomePage() {
 
 function Content({ data }: { data: Dashboard }) {
   return (
-    <div className="grid items-start gap-stack desk:grid-cols-2">
-      <div className="grid gap-stack">
+    <div className="grid grid-cols-1 items-start gap-stack desk:grid-cols-2">
+      <div className="grid grid-cols-1 gap-stack">
         {data.jobProblems.length > 0 && (
           <p className="rounded-card bg-warn-weak p-card text-sub text-warn">시세나 백업이 제때 되지 않았어요. 금액이 조금 다를 수 있어요.</p>
         )}
         <NetWorthCard data={data} />
         <SpendingCard data={data} />
       </div>
-      <div className="grid gap-stack">
+      <div className="grid grid-cols-1 gap-stack">
         <AccountsCard data={data} />
         <AssetsCard data={data} />
       </div>
