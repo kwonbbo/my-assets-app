@@ -4,6 +4,9 @@ import { RequireAuth, useAuth } from './auth'
 import { AppShell } from './layout/AppShell'
 import { AccountPage } from './pages/AccountPage'
 import { AlertsPage } from './pages/AlertsPage'
+import { CategoriesPage } from './pages/settings/CategoriesPage'
+import { PaymentMethodsPage } from './pages/settings/PaymentMethodsPage'
+import { TagsPage } from './pages/settings/TagsPage'
 import { AssetsPage } from './pages/AssetsPage'
 import { HoldingPage } from './pages/HoldingPage'
 import { HomePage } from './pages/HomePage'
@@ -26,6 +29,9 @@ const router = createBrowserRouter(
         { path: '/invest/:holdingId', element: <HoldingPage /> },
         { path: '/more', element: <MorePage /> },
         { path: '/alerts', element: <AlertsPage /> },
+        { path: '/settings/categories', element: <CategoriesPage /> },
+        { path: '/settings/payment-methods', element: <PaymentMethodsPage /> },
+        { path: '/settings/tags', element: <TagsPage /> },
         { path: '/assets', element: <AssetsPage /> },
         { path: '/accounts/:accountId', element: <AccountPage /> },
         { path: '*', element: <Navigate to="/" replace /> },

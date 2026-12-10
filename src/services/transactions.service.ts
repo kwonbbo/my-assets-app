@@ -136,6 +136,11 @@ export async function deleteTransaction(id: string): Promise<void> {
   if (deleted.receipt_path) await supabase.storage.from('receipts').remove([deleted.receipt_path])
 }
 
+/** 회고 태그 붙이기. null 이면 떼기 */
+export async function setReviewTag(id: string, tagId: string | null): Promise<void> {
+  assertOk(await supabase.from('transactions').update({ review_tag_id: tagId }).eq('id', id))
+}
+
 /** 여러 건의 분류를 한 번에 */
 export async function setCategory(ids: string[], categoryId: string): Promise<void> {
   if (ids.length === 0) return

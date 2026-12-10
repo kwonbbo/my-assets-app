@@ -11,7 +11,11 @@ import {
   getPortfolio,
   getReceiptUrl,
   getTransaction,
+  listAccounts,
   listAlerts,
+  listCategoryTree,
+  listPaymentMethodsAll,
+  listReviewTags,
   listBudgetUsage,
   listCashEntries,
   listCashflow,
@@ -22,12 +26,13 @@ import {
   listTransactions,
   rotateAlertKey,
   setAccountBalance,
+  setReviewTag,
   undoSetBalance,
   updateTransaction,
   type Transaction,
   type TransactionInput,
 } from '../services'
-import type { TransactionKind } from '../types/database.types'
+import type { CategoryKind, TransactionKind } from '../types/database.types'
 
 /*
  * 화면과 서비스 사이. 화면은 supabase 나 서비스의 조회 함수를 직접 부르지 않고 여기의 훅을 씁니다.
@@ -151,6 +156,24 @@ export function usePaymentMethods() {
   return useQuery({ queryKey: ['reference', 'payment-methods'], queryFn: listPaymentMethods, staleTime: 600_000 })
 }
 
+export function useAccounts() {
+  return useQuery({ queryKey: ['money', 'accounts'], queryFn: listAccounts })
+}
+
+/* 설정 화면: 숨긴 것까지, 쓰는 곳 수와 함께 */
+export function useCategoryTree(kind: CategoryKind) {
+  return useQuery({ queryKey: ['settings', 'categories', kind], queryFn: () => listCategoryTree(kind) })
+}
+
+export function usePaymentMethodsAll() {
+  return useQuery({ queryKey: ['settings', 'payment-methods'], queryFn: listPaymentMethodsAll })
+}
+
+/** 회고 태그 (숨긴 것 포함). 거래 상세의 태그 칩도 이걸 씁니다. */
+export function useReviewTags() {
+  return useQuery({ queryKey: ['settings', 'tags'], queryFn: listReviewTags, staleTime: 600_000 })
+}
+
 /** 지출 입력창이 바로 열리도록 앱을 켤 때 미리 불러옵니다. */
 export function useWarmUp() {
   useCategories('expense')
@@ -211,6 +234,28 @@ export function useDismissAlert() {
   return useMutation({
     mutationFn: dismissAlert,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['money', 'alerts'] }),
+  })
+}
+
+/** 설정을 바꾸면 입력 목록·이름표·합계를 모두 새로 불러옴 */
+export function refreshSettings(): void {
+  void queryClient.invalidateQueries({ queryKey: ['settings'] })
+  void queryClient.invalidateQueries({ queryKey: ['reference'] })
+  refreshMoney()
+}
+
+/** 설정 화면의 저장·합치기·순서 바꾸기. 끝나면 관련 목록을 새로 불러옵니다. */
+export function useSettingsAction() {
+  return useMutation({ mutationFn: (run: () => Promise<unknown>) => run(), onSuccess: refreshSettings })
+}
+
+export function useSetReviewTag() {
+  return useMutation({
+    mutationFn: ({ id, tagId }: { id: string; tagId: string | null }) => setReviewTag(id, tagId),
+    onSuccess: () => {
+      refreshMoney()
+      void queryClient.invalidateQueries({ queryKey: ['settings', 'tags'] })
+    },
   })
 }
 

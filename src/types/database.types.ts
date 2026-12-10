@@ -1065,6 +1065,21 @@ export type Database = {
       }
     }
     Views: {
+      v_category_usage: {
+        Row: { category_id: string; user_id: string; tx_count: number; month_amount: number; transfer_count: number; recurring_count: number; budget_amount: number }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_payment_method_usage: {
+        Row: { payment_method_id: string; user_id: string; tx_count: number; recurring_count: number; budget_amount: number; last_alert_at: string | null }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_review_tag_usage: {
+        Row: { review_tag_id: string; user_id: string; tx_count: number; month_amount: number }
+        ComputedFields: never
+        Relationships: []
+      }
       v_categories: {
         Row: {
           id: string
@@ -1252,6 +1267,14 @@ export type Database = {
       }
     }
     Functions: {
+      add_subcategory: { Args: { p_parent: string; p_name: string }; Returns: string }
+      merge_category: { Args: { p_from: string; p_into: string }; Returns: number }
+      reorder_categories: { Args: { p_ids: string[] }; Returns: undefined }
+      set_default_category: { Args: { p_id: string }; Returns: undefined }
+      merge_payment_method: { Args: { p_from: string; p_into: string }; Returns: number }
+      reorder_payment_methods: { Args: { p_ids: string[] }; Returns: undefined }
+      merge_review_tag: { Args: { p_from: string; p_into: string }; Returns: number }
+      reorder_review_tags: { Args: { p_ids: string[] }; Returns: undefined }
       goal_progress: {
         Args: Record<PropertyKey, never>
         Returns: { goal_id: string; name: string; target_amount: number; saved: number; start_on: DateString; end_on: DateString }[]

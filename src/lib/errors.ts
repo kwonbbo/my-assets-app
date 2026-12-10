@@ -34,8 +34,8 @@ const KNOWN: Record<string, [AppErrorCode, string]> = {
   // DB
   PGRST116: ['not_found', '찾는 내역이 없어요.'],
   '42501': ['permission', '권한이 없어요. 다시 로그인해 주세요.'],
-  '23505': ['duplicate', '이미 같은 내역이 있어요.'],
-  '23503': ['in_use', '다른 내역과 연결돼 있어 처리할 수 없어요.'],
+  '23505': ['duplicate', '이미 같은 이름이나 내역이 있어요.'],
+  '23503': ['in_use', '쓰고 있는 곳이 있어 처리할 수 없어요.'],
   '23514': ['invalid', '입력값이 올바르지 않아요.'],
   '23502': ['invalid', '필수 항목이 비어 있어요.'],
   '22P02': ['invalid', '입력 형식이 올바르지 않아요.'],
@@ -52,6 +52,10 @@ function field(error: unknown, name: 'code' | 'message' | 'name'): string {
 export function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error
   // 연결 대상이 잘못된 입력 (예: 지출에 수입 분류를 고름)
+  // DB 가 직접 보내는 안내 (예: '반복 기록에서 쓰는 분류는 숨길 수 없어요.')
+  if (field(error, 'code') === 'P0001' && field(error, 'message')) {
+    return new AppError('invalid', field(error, 'message'), error)
+  }
   if (field(error, 'code') === '23503' && field(error, 'message').startsWith('insert or update')) {
     return new AppError('invalid', '선택한 항목을 다시 확인해 주세요.', error)
   }

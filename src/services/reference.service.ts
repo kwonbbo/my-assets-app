@@ -24,14 +24,14 @@ export async function listCategories(kind: CategoryKind): Promise<CategoryChoice
   return rows.map((row) => ({ ...row, name: row.label }))
 }
 
-/** 결제수단 목록. 주로 쓰는 카드가 먼저 나옵니다. */
+/** 결제수단 목록. 설정에서 정한 순서대로 */
 export async function listPaymentMethods(): Promise<PaymentMethod[]> {
   return unwrap(
     await supabase
       .from('payment_methods')
       .select('*')
       .eq('is_active', true)
-      .order('is_primary', { ascending: false })
+      .order('sort_order')
       .order('name'),
   )
 }

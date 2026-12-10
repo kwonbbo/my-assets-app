@@ -3,9 +3,10 @@ import { useParams } from 'react-router'
 import { useGoBack, useSheet } from '../layout/navigation'
 import { Page } from '../layout/Page'
 import { toAppError } from '../lib/errors'
-import { undoUpdate, useDeleteTransaction, useReceiptUrl, useTransaction, useUpdateTransaction } from '../queries'
+import { undoUpdate, useDeleteTransaction, useReceiptUrl, useReviewTags, useSetReviewTag, useTransaction, useUpdateTransaction } from '../queries'
 import type { Transaction } from '../services'
 import { Card, Row } from '../ui/Card'
+import { TagDot } from '../ui/Edit'
 import { accountName, dayLabel, signed } from '../ui/format'
 import { QueryState } from '../ui/QueryState'
 import { Sheet, TrialNotice } from '../ui/Sheet'
@@ -87,6 +88,8 @@ function Detail({ transaction }: { transaction: Transaction }) {
         )}
       </section>
 
+      {transaction.kind === 'expense' && <ReviewTags key={transaction.id} transaction={transaction} />}
+
       <div className="grid gap-2">
         {transaction.needs_review && (
           <button
@@ -112,6 +115,48 @@ function Detail({ transaction }: { transaction: Transaction }) {
 
       {asking && <DeleteSheet transaction={transaction} onCancel={() => setAsking(false)} onDone={goBack} />}
     </div>
+  )
+}
+
+/** 돌아보기: 회고 태그 하나. 다시 누르면 뗌 */
+function ReviewTags({ transaction }: { transaction: Transaction }) {
+  const tags = useReviewTags().data
+  const setTag = useSetReviewTag()
+  const [current, setCurrent] = useState(transaction.review_tag_id)
+  if (!tags) return null
+  const shown = tags.filter((tag) => tag.is_active || tag.id === current)
+  if (shown.length === 0) return null
+
+  async function pick(id: string) {
+    const before = current
+    const next = id === current ? null : id
+    setCurrent(next) // 바로 표시하고, 실패하면 되돌림
+    try {
+      await setTag.mutateAsync({ id: transaction.id, tagId: next })
+    } catch (error) {
+      setCurrent(before)
+      showToast(toAppError(error).message)
+    }
+  }
+
+  return (
+    <section className="rounded-card bg-card px-card py-3">
+      <p className="pb-2 text-sub text-t2">돌아보기</p>
+      <div role="group" aria-label="회고 태그" className="flex flex-wrap gap-2">
+        {shown.map((tag) => (
+          <button
+            key={tag.id}
+            type="button"
+            aria-pressed={tag.id === current}
+            onClick={() => void pick(tag.id)}
+            className="flex min-h-touch items-center gap-2 rounded-field bg-field px-4 text-sub text-t2 aria-pressed:bg-primary-weak aria-pressed:font-semibold aria-pressed:text-primary-text"
+          >
+            <TagDot color={tag.color} />
+            {tag.name}
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 
