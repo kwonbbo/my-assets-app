@@ -62,7 +62,7 @@ export async function listCategorySpending(
   const total = rows.reduce((sum, r) => sum + r.amount, 0)
   return rows.map((r) => ({
     categoryId: r.category_id,
-    category: r.category,
+    category: r.label,
     amount: r.amount,
     count: r.tx_count,
     share: total > 0 ? (r.amount / total) * 100 : 0,

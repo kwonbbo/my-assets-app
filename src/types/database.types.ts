@@ -41,6 +41,9 @@ export type JobState = 'ok' | 'partial' | 'error'
 export type AlertStatus = 'recorded' | 'matched' | 'canceled' | 'unread' | 'dismissed'
 export type AlertKind = 'approve' | 'cancel' | 'decline'
 export type PriceSource = 'auto' | 'manual' | 'none'
+export type CategorySection = 'income' | 'saving' | 'fixed' | 'variable'
+export type TransferSource = 'manual' | 'import' | 'recurring' | 'estimate' | 'bank_alert'
+export type TagColor = 'gray' | 'blue' | 'green' | 'orange' | 'red' | 'purple'
 export type BudgetScope = 'total' | 'category' | 'payment_method'
 
 /* ── DB ────────────────────────────────────────────────── */
@@ -283,6 +286,12 @@ export type Database = {
           is_active: boolean
           created_at: string
           updated_at: string
+          /** 대분류. 비어 있으면 이 분류가 대분류 */
+          parent_id: string | null
+          /** 수입 · 저축·상환 · 고정지출 · 비고정지출. 소분류는 대분류를 따름 */
+          section: CategorySection
+          /** 카드 알림이 처음 가는 가게를 넣는 분류 (하나뿐) */
+          is_default: boolean
         }
         ComputedFields: never
         Insert: {
@@ -291,12 +300,18 @@ export type Database = {
           name: string
           sort_order?: number
           is_active?: boolean
+          parent_id?: string | null
+          section?: CategorySection
+          is_default?: boolean
         }
         Update: {
           kind?: CategoryKind
           name?: string
           sort_order?: number
           is_active?: boolean
+          parent_id?: string | null
+          section?: CategorySection
+          is_default?: boolean
         }
         Relationships: []
       }
@@ -574,11 +589,16 @@ export type Database = {
           memo: string | null
           created_at: string
           updated_at: string
+          sort_order: number
+          /** 카드 알림에서 이 카드를 알아보는 이름 ('토스뱅크 체크카드', 재발급 전 끝자리 등) */
+          alert_aliases: string[]
         }
         ComputedFields: never
         Insert: {
           id?: string
           kind: PaymentMethodKind
+          sort_order?: number
+          alert_aliases?: string[]
           name: string
           issuer?: string | null
           product_name?: string | null
@@ -614,6 +634,8 @@ export type Database = {
           is_active?: boolean
           color?: string | null
           memo?: string | null
+          sort_order?: number
+          alert_aliases?: string[]
         }
         Relationships: [
           {
@@ -727,6 +749,8 @@ export type Database = {
           memo: string | null
           created_at: string
           updated_at: string
+          from_account_id: string | null
+          to_account_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -745,6 +769,8 @@ export type Database = {
           last_month?: MonthString | null
           is_active?: boolean
           memo?: string | null
+          from_account_id?: string | null
+          to_account_id?: string | null
         }
         Update: {
           kind?: CategoryKind
@@ -761,6 +787,8 @@ export type Database = {
           last_month?: MonthString | null
           is_active?: boolean
           memo?: string | null
+          from_account_id?: string | null
+          to_account_id?: string | null
         }
         Relationships: [
           {
@@ -778,6 +806,114 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      review_tags: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          color: TagColor
+          sort_order: number
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: { id?: string; name: string; color?: TagColor; sort_order?: number; is_active?: boolean }
+        Update: { name?: string; color?: TagColor; sort_order?: number; is_active?: boolean }
+        Relationships: []
+      }
+      transfers: {
+        Row: {
+          id: string
+          user_id: string
+          legacy_id: string | null
+          kind: 'transfer'
+          occurred_on: DateString
+          occurred_time: string | null
+          /** 저축·상환 분류. 비어 있으면 저축이 아닌 단순 이동 */
+          category_id: string | null
+          title: string
+          amount: number
+          from_account_id: string | null
+          to_account_id: string | null
+          source: TransferSource
+          recurring_rule_id: string | null
+          recurring_month: MonthString | null
+          needs_review: boolean
+          memo: string | null
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          occurred_on: DateString
+          occurred_time?: string | null
+          category_id?: string | null
+          title: string
+          amount: number
+          from_account_id?: string | null
+          to_account_id?: string | null
+          source?: TransferSource
+          needs_review?: boolean
+          memo?: string | null
+        }
+        Update: {
+          occurred_on?: DateString
+          occurred_time?: string | null
+          category_id?: string | null
+          title?: string
+          amount?: number
+          from_account_id?: string | null
+          to_account_id?: string | null
+          needs_review?: boolean
+          memo?: string | null
+        }
+        Relationships: []
+      }
+      savings_goals: {
+        Row: {
+          id: string
+          user_id: string
+          name: string
+          target_amount: number
+          start_on: DateString
+          end_on: DateString
+          sort_order: number
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: { id?: string; name: string; target_amount: number; start_on: DateString; end_on: DateString; sort_order?: number; is_active?: boolean }
+        Update: { name?: string; target_amount?: number; start_on?: DateString; end_on?: DateString; sort_order?: number; is_active?: boolean }
+        Relationships: []
+      }
+      savings_goal_categories: {
+        Row: { goal_id: string; category_id: string; user_id: string }
+        ComputedFields: never
+        Insert: { goal_id: string; category_id: string }
+        Update: never
+        Relationships: []
+      }
+      category_rules: {
+        Row: {
+          id: string
+          user_id: string
+          /** 가게 이름 정규식 (대소문자 무시) */
+          pattern: string
+          category_id: string
+          priority: number
+          is_active: boolean
+          source: 'seed' | 'user'
+          created_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: { id?: string; pattern: string; category_id: string; priority?: number; is_active?: boolean }
+        Update: { pattern?: string; category_id?: string; priority?: number; is_active?: boolean }
+        Relationships: []
       }
       trades: {
         Row: {
@@ -856,6 +992,7 @@ export type Database = {
           memo: string | null
           created_at: string
           updated_at: string
+          review_tag_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -875,6 +1012,7 @@ export type Database = {
           receipt_legacy_url?: string | null
           receipt_path?: string | null
           memo?: string | null
+          review_tag_id?: string | null
         }
         Update: {
           kind?: TransactionKind
@@ -892,6 +1030,7 @@ export type Database = {
           receipt_legacy_url?: string | null
           receipt_path?: string | null
           memo?: string | null
+          review_tag_id?: string | null
         }
         Relationships: [
           {
@@ -926,6 +1065,42 @@ export type Database = {
       }
     }
     Views: {
+      v_categories: {
+        Row: {
+          id: string
+          user_id: string
+          kind: CategoryKind
+          section: CategorySection
+          parent_id: string | null
+          group_name: string
+          name: string
+          label: string
+          /** 하위 분류가 없음 = 거래에 붙일 수 있음 */
+          is_leaf: boolean
+          /** 자신과 대분류가 모두 켜져 있음 */
+          is_usable: boolean
+          is_active: boolean
+          is_default: boolean
+          section_order: number
+          group_order: number
+          item_order: number
+        }
+        ComputedFields: never
+        Relationships: []
+      }
+      v_monthly_savings: {
+        Row: {
+          user_id: string
+          month: MonthString
+          income: number
+          transfers: number
+          loan_principal: number
+          saved: number
+          savings_rate: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       v_account_balances: {
         Row: {
           account_id: string
@@ -1035,6 +1210,11 @@ export type Database = {
           category: string
           tx_count: number
           amount: number
+          section: CategorySection
+          group_id: string
+          group_name: string
+          /** '식비 · 배달', 대분류만 있으면 '월급' */
+          label: string
         }
         ComputedFields: never
         Relationships: []
@@ -1072,6 +1252,10 @@ export type Database = {
       }
     }
     Functions: {
+      goal_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: { goal_id: string; name: string; target_amount: number; saved: number; start_on: DateString; end_on: DateString }[]
+      }
       alert_key_info: { Args: Record<PropertyKey, never>; Returns: { created_at: string; last_used_at: string | null }[] }
       budget_usage: {
         Args: { p_month?: MonthString }
