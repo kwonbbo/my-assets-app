@@ -26,7 +26,7 @@ export type PaymentMethodKind = 'credit' | 'debit' | 'prepaid' | 'cash' | 'trans
 export type CategoryKind = 'expense' | 'income' | 'transfer'
 export type RecurringCycle = 'monthly' | 'yearly'
 export type TransactionKind = 'expense' | 'income'
-export type TransactionSource = 'manual' | 'import' | 'receipt' | 'card_alert' | 'salary' | 'recurring'
+export type TransactionSource = 'manual' | 'import' | 'receipt' | 'card_alert' | 'salary' | 'recurring' | 'sheet'
 export type Market = 'KRX' | 'US' | 'GOLD' | 'OTHER'
 export type AssetType = 'stock' | 'etf' | 'fund' | 'bond' | 'gold' | 'other'
 export type AssetClass = 'equity' | 'bond' | 'gold' | 'reit' | 'other'
@@ -44,7 +44,7 @@ export type PriceSource = 'auto' | 'manual' | 'none'
 /** 추이의 한 점이 어디서 왔는지: 앱 월말 기록 · 시트 값 · 거꾸로 계산한 추정 · 지금 */
 export type TrendBasis = 'app' | 'sheet' | 'estimate' | 'live'
 export type CategorySection = 'income' | 'saving' | 'fixed' | 'variable'
-export type TransferSource = 'manual' | 'import' | 'recurring' | 'estimate' | 'bank_alert'
+export type TransferSource = 'manual' | 'import' | 'recurring' | 'estimate' | 'bank_alert' | 'sheet'
 export type TagColor = 'gray' | 'blue' | 'green' | 'orange' | 'red' | 'purple'
 export type BudgetScope = 'total' | 'category' | 'payment_method'
 

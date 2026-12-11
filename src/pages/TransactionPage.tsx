@@ -20,6 +20,7 @@ const SOURCE_LABEL: Record<Transaction['source'], string> = {
   card_alert: '카드 알림',
   salary: '급여 자동 기록',
   recurring: '반복 자동 기록',
+  sheet: '가계부 시트(1~7월)',
 }
 
 /** 거래 상세: 확인, 수정, 삭제 */
