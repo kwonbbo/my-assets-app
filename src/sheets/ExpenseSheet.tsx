@@ -18,7 +18,7 @@ import { groupDigits, pressKey, type Key } from '../ui/amount'
 import { accountName, dayLabel, daysAgo, nowKst, won } from '../ui/format'
 import { AmountForm, Keypad } from '../ui/Keypad'
 import { QueryState } from '../ui/QueryState'
-import { Sheet, TrialNotice, useCloseOnce } from '../ui/Sheet'
+import { Sheet, useCloseOnce } from '../ui/Sheet'
 import { showToast } from '../ui/toast-store'
 import { sortByUse, suggestTitles, topCombos, usualAccount, usualMethod, type CategoryOption, type MethodOption } from './suggestions'
 
@@ -237,7 +237,6 @@ export function ExpenseSheet({ onClose, editing }: Props) {
     <Sheet title={editing ? '내역 수정' : <KindSwitch kind={draft.kind} onChange={switchKind} />} onClose={close} keepOpen={touched} history={false}>
       <AmountForm onKey={type} onSubmit={() => void submit()}>
         <div className="min-h-0 flex-1 overflow-y-auto px-card">
-          <TrialNotice />
           <p aria-live="polite" className={`num py-2 text-display ${draft.amount ? '' : 'text-t3'}`}>
             {draft.amount ? `${groupDigits(draft.amount)}원` : draft.kind === 'expense' ? '얼마를 썼나요?' : '얼마가 들어왔나요?'}
           </p>

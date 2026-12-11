@@ -7,7 +7,7 @@ import { groupDigits, pressKey, type Key } from '../ui/amount'
 import { accountName, dayLabel, usd, won } from '../ui/format'
 import { AmountForm, Keypad } from '../ui/Keypad'
 import { QueryState } from '../ui/QueryState'
-import { Sheet, TrialNotice, useCloseOnce } from '../ui/Sheet'
+import { Sheet, useCloseOnce } from '../ui/Sheet'
 import { showToast } from '../ui/toast-store'
 import { accountsToCheck } from './balance-order'
 
@@ -103,7 +103,6 @@ function BalanceForm({ account, rest, onDirty, onNext, onClose }: FormProps) {
   return (
     <AmountForm onKey={type} onSubmit={submitMain}>
       <div className="min-h-0 flex-1 overflow-y-auto px-card">
-        <TrialNotice />
         {hasUsd && (
           <div className="flex gap-2 pt-2">
             {(['USD', 'KRW'] as const).map((option) => (

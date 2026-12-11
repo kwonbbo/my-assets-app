@@ -184,6 +184,3 @@ function useOverlayHistory(enabled: boolean, onClose: () => void, onBack?: () =>
 }
 
 /** 최종 전환 전까지만 보이는 안내 */
-export function TrialNotice() {
-  return <p className="text-caption text-warn">시험 중 · 최종 전환 때 시트 내용으로 되돌아가요</p>
-}

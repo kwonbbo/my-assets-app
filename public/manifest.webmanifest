@@ -1,7 +1,7 @@
 {
   "id": "/my-assets-app/",
-  "name": "내 자산 새앱",
-  "short_name": "내 자산 새앱",
+  "name": "내 자산",
+  "short_name": "내 자산",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

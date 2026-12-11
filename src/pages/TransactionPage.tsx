@@ -10,7 +10,7 @@ import { Card, Row } from '../ui/Card'
 import { TagDot } from '../ui/Edit'
 import { accountName, dayLabel, signed } from '../ui/format'
 import { QueryState } from '../ui/QueryState'
-import { Sheet, TrialNotice } from '../ui/Sheet'
+import { Sheet } from '../ui/Sheet'
 import { showToast } from '../ui/toast-store'
 
 const SOURCE_LABEL: Record<Transaction['source'], string> = {
@@ -203,7 +203,6 @@ function DeleteSheet({ transaction, onCancel, onDone }: { transaction: Transacti
   return (
     <Sheet title="이 내역을 지울까요?" onClose={onCancel}>
       <div className="px-card pb-4">
-        <TrialNotice />
         <p className="py-4 text-t2">
           {transaction.title} {signed(transaction.kind === 'income' ? transaction.amount : -transaction.amount)}
           <br />
