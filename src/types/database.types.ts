@@ -1271,6 +1271,19 @@ export type Database = {
       }
     }
     Functions: {
+      year_report: {
+        Args: { p_year: number }
+        /** 분류 × 월. row_key 는 분류 id 이거나 loan_principal(대출 원금) · loan_interest(대출 이자) · installment(카드 할부) */
+        Returns: { row_key: string; category_id: string | null; section: CategorySection; group_key: string; group_name: string; name: string; section_order: number; group_order: number; item_order: number; month: MonthString; amount: number; tx_count: number }[]
+      }
+      year_rows: {
+        Args: { p_user: string; p_year: number }
+        Returns: { row_key: string; category_id: string | null; section: CategorySection; group_key: string; group_name: string; name: string; section_order: number; group_order: number; item_order: number; month: MonthString; amount: number; tx_count: number }[]
+      }
+      tag_report: {
+        Args: { p_from: DateString; p_to: DateString }
+        Returns: { review_tag_id: string; month: MonthString; kind: TransactionKind; category_id: string | null; label: string; amount: number; tx_count: number }[]
+      }
       net_worth_trend: {
         Args: { p_months?: number }
         Returns: { month: MonthString; total_assets: number; total_debt: number; net_worth: number; basis: TrendBasis }[]

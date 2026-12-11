@@ -6,7 +6,10 @@ import {
   createIncome,
   deleteTransaction,
   dismissAlert,
+  countUntagged,
   getAlertKeyInfo,
+  getTagReport,
+  getYearReport,
   getDashboard,
   getMonthChange,
   getMonthSavings,
@@ -74,6 +77,20 @@ export function useGoalProgress() {
 
 export function useMonthSavings() {
   return useQuery({ queryKey: ['money', 'month-savings'], queryFn: () => getMonthSavings() })
+}
+
+/** 1년 표 (해마다) */
+export function useYearReport(year: number) {
+  return useQuery({ queryKey: ['money', 'year', year], queryFn: () => getYearReport(year), placeholderData: keepPreviousData })
+}
+
+/** 회고 태그 통계: from~until 달 */
+export function useTagReport(from: YearMonth, until: YearMonth) {
+  return useQuery({ queryKey: ['money', 'tags', from, until], queryFn: () => getTagReport(from, until), placeholderData: keepPreviousData })
+}
+
+export function useUntaggedCount(month: YearMonth) {
+  return useQuery({ queryKey: ['money', 'untagged', month], queryFn: () => countUntagged(month) })
 }
 
 export function useDashboard() {

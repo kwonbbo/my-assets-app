@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from 'react-router'
 import { useIsSplit } from '../layout/navigation'
 import { AsideEmpty, Page } from '../layout/Page'
 import { currentMonth, shiftMonth, type YearMonth } from '../lib/date'
-import { useCashflow, useMonthTransactions, useReviewTransactions, useSearchTransactions } from '../queries'
+import { useCashflow, useMonthTransactions, useReviewTags, useReviewTransactions, useSearchTransactions } from '../queries'
 import { Card } from '../ui/Card'
 import { Chip, Chips } from '../ui/Chips'
 import { monthLabel, won } from '../ui/format'
@@ -12,11 +12,12 @@ import { QueryState } from '../ui/QueryState'
 import { Segmented } from '../ui/Segmented'
 import { TransactionList } from '../ui/TransactionList'
 import { LedgerAnalysis } from './LedgerAnalysis'
+import { YearView } from './ledger/YearView'
 import { TransactionPage, TransactionPane } from './TransactionPage'
 
 /*
  * 보고 있는 상태를 주소에 둡니다. 상세 화면에 갔다 돌아와도 그대로입니다.
- *   ?month=2026-11  ?view=analysis  ?kind=expense  ?category={id}  |  ?review=1  |  ?q=검색어
+ *   ?month=2026-11  ?view=analysis|year  ?year=2026  ?kind=expense  ?category={id}  ?tag={id}|none  |  ?review=1  |  ?q=검색어
  */
 /**
  * 가계부 (/ledger, /ledger/:id)
@@ -54,24 +55,41 @@ type Update = (patch: Record<string, string | null>, push?: boolean) => void
 function MonthView({ params, update, aside }: { params: URLSearchParams; update: Update; aside: ReactNode | undefined }) {
   const asked = params.get('month') ?? ''
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) && asked <= currentMonth() ? asked : currentMonth()
-  const view = params.get('view') === 'analysis' ? 'analysis' : 'list'
+  const view = params.get('view') === 'analysis' ? 'analysis' : params.get('view') === 'year' ? 'year' : 'list'
+  const thisYear = Number(currentMonth().slice(0, 4))
+  const askedYear = Number(params.get('year'))
+  const year = Number.isInteger(askedYear) && askedYear >= 2000 && askedYear <= thisYear ? askedYear : Number(month.slice(0, 4))
   const summary = useCashflow(month).data?.at(-1)
 
-  const goMonth = (by: number) => update({ month: shiftMonth(month, by), category: null })
+  const goMonth = (by: number) => update({ month: shiftMonth(month, by), category: null, tag: null })
+  const goYear = (by: number) => update({ year: String(year + by) })
 
   return (
     <Page
-      title={monthLabel(month)}
-      layout={view === 'analysis' ? 'board' : 'page'}
+      title={view === 'year' ? `${year}년` : monthLabel(month)}
+      layout={view === 'list' ? 'page' : 'board'}
       aside={view === 'list' ? aside : undefined}
       actions={
         <>
-          <HeaderButton label="이전 달" onClick={() => goMonth(-1)}>
-            <ChevronLeft aria-hidden size={24} />
-          </HeaderButton>
-          <HeaderButton label="다음 달" disabled={month >= currentMonth()} onClick={() => goMonth(1)}>
-            <ChevronRight aria-hidden size={24} />
-          </HeaderButton>
+          {view === 'year' ? (
+            <>
+              <HeaderButton label="이전 해" onClick={() => goYear(-1)}>
+                <ChevronLeft aria-hidden size={24} />
+              </HeaderButton>
+              <HeaderButton label="다음 해" disabled={year >= thisYear} onClick={() => goYear(1)}>
+                <ChevronRight aria-hidden size={24} />
+              </HeaderButton>
+            </>
+          ) : (
+            <>
+              <HeaderButton label="이전 달" onClick={() => goMonth(-1)}>
+                <ChevronLeft aria-hidden size={24} />
+              </HeaderButton>
+              <HeaderButton label="다음 달" disabled={month >= currentMonth()} onClick={() => goMonth(1)}>
+                <ChevronRight aria-hidden size={24} />
+              </HeaderButton>
+            </>
+          )}
           <HeaderButton label="검색" edge onClick={() => update({ q: '' }, true)}>
             <Search aria-hidden size={22} />
           </HeaderButton>
@@ -79,28 +97,34 @@ function MonthView({ params, update, aside }: { params: URLSearchParams; update:
       }
     >
       <div className="grid grid-cols-1 gap-stack">
-        <Card>
-          <h2 className="text-sub text-t2">쓴 돈</h2>
-          <p className="num text-display">{summary ? won(summary.living) : '…'}</p>
-          <p className="num text-sub text-t2">들어온 돈 {summary ? won(summary.income) : '…'}</p>
-        </Card>
+        {view !== 'year' && (
+          <Card>
+            <h2 className="text-sub text-t2">쓴 돈</h2>
+            <p className="num text-display">{summary ? won(summary.living) : '…'}</p>
+            <p className="num text-sub text-t2">들어온 돈 {summary ? won(summary.income) : '…'}</p>
+          </Card>
+        )}
         <Segmented
           label="보기"
           options={[
             { value: 'list', label: '내역' },
             { value: 'analysis', label: '분석' },
+            { value: 'year', label: '1년' },
           ]}
           value={view}
-          onChange={(next) => update({ view: next === 'list' ? null : next })}
+          onChange={(next) => update({ view: next === 'list' ? null : next, year: null })}
         />
         {view === 'list' ? (
           <MonthList month={month} params={params} update={update} />
-        ) : (
+        ) : view === 'analysis' ? (
           <LedgerAnalysis
             month={month}
             onMonth={(next) => update({ month: next, category: null })}
-            onCategory={(category) => update({ view: null, kind: null, category }, true)}
+            onCategory={(category) => update({ view: null, kind: null, tag: null, category }, true)}
+            onTag={(tag) => update({ view: null, kind: null, category: null, tag }, true)}
           />
+        ) : (
+          <YearView year={year} onOpen={(next, category) => update({ view: null, year: null, month: next, kind: null, tag: null, category }, true)} />
         )}
       </div>
     </Page>
@@ -110,19 +134,27 @@ function MonthView({ params, update, aside }: { params: URLSearchParams; update:
 function MonthList({ month, params, update }: { month: YearMonth; params: URLSearchParams; update: Update }) {
   const transactions = useMonthTransactions(month)
   const reviewCount = useReviewTransactions().data?.length ?? 0
+  const tags = useReviewTags().data
   const kind = params.get('kind')
   const categoryId = params.get('category')
+  const tag = params.get('tag')
 
-  const rows = transactions.data?.filter((row) => (!kind || row.kind === kind) && (!categoryId || row.category_id === categoryId))
+  const rows = transactions.data?.filter(
+    (row) =>
+      (!kind || row.kind === kind) &&
+      (!categoryId || row.category_id === categoryId) &&
+      (!tag || (tag === 'none' ? row.kind === 'expense' && row.review_tag_id === null : row.review_tag_id === tag)),
+  )
   const categoryName = transactions.data?.find((row) => row.category_id === categoryId)?.category.name
+  const tagName = tag === 'none' ? '태그 안 단 지출' : (tags?.find((item) => item.id === tag)?.name ?? '태그')
 
   return (
     <>
       <Chips label="거르기">
-        {categoryId ? (
-          <Chip on onClick={() => update({ category: null })}>
+        {categoryId || tag ? (
+          <Chip on onClick={() => update({ category: null, tag: null })}>
             <span className="flex items-center gap-1">
-              {categoryName ?? '분류'} <X aria-label="거르기 해제" size={16} />
+              {categoryId ? (categoryName ?? '분류') : tagName} <X aria-label="거르기 해제" size={16} />
             </span>
           </Chip>
         ) : (
@@ -150,7 +182,7 @@ function MonthList({ month, params, update }: { month: YearMonth; params: URLSea
         <Empty text={`${monthLabel(month)} 내역이 없어요`}>
           <button
             type="button"
-            onClick={() => update({ month: shiftMonth(month, -1), kind: null, category: null })}
+            onClick={() => update({ month: shiftMonth(month, -1), kind: null, category: null, tag: null })}
             className="mt-3 min-h-touch rounded-button bg-primary-weak px-5 font-semibold text-primary-text"
           >
             {monthLabel(shiftMonth(month, -1))} 보기

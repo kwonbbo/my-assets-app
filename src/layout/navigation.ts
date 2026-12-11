@@ -55,6 +55,19 @@ function subscribeSplit(onChange: () => void) {
   return () => query.removeEventListener('change', onChange)
 }
 
+const DESK_QUERY = '(min-width: 64rem)' // tokens.css 의 desk
+
+/** 탭 가로·PC 폭인지 (왼쪽 메뉴가 보이는 폭) */
+export function useIsDesk(): boolean {
+  return useSyncExternalStore(subscribeDesk, () => window.matchMedia(DESK_QUERY).matches)
+}
+
+function subscribeDesk(onChange: () => void) {
+  const query = window.matchMedia(DESK_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
 /** 상세 화면이 속한 탭 (바로 들어왔을 때 뒤로가기가 갈 곳, 메뉴에서 켜 둘 탭) */
 export function parentOf(pathname: string): string | null {
   const path = pathname.replace(/(.)\/+$/, '$1')

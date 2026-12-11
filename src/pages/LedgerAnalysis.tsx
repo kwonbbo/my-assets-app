@@ -5,17 +5,22 @@ import { BudgetBar } from '../ui/BudgetBar'
 import { Card, Row } from '../ui/Card'
 import { monthLabel, percent, won } from '../ui/format'
 import { QueryState } from '../ui/QueryState'
+import { TagCards } from './ledger/TagCards'
 
 interface Props {
   month: YearMonth
   onMonth: (month: YearMonth) => void
   onCategory: (categoryId: string) => void
+  onTag: (tag: string) => void
 }
 
-/** 가계부 분석: 분류별, 예산, 6개월 흐름 */
-export function LedgerAnalysis({ month, onMonth, onCategory }: Props) {
+/** 가계부 분석: 회고 태그, 분류별, 예산, 6개월 흐름 */
+export function LedgerAnalysis({ month, onMonth, onCategory, onTag }: Props) {
   return (
     <div className="grid grid-cols-1 items-start gap-stack desk:grid-cols-2">
+      <div className="desk:col-span-2">
+        <TagCards month={month} onTag={onTag} />
+      </div>
       <div className="grid grid-cols-1 gap-stack">
         <CategoryCard month={month} onCategory={onCategory} />
       </div>
