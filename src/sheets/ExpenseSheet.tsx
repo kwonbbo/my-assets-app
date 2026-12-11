@@ -168,7 +168,7 @@ export function ExpenseSheet({ onClose, editing }: Props) {
 
   if (view !== 'main') {
     return (
-      <Sheet title={VIEW_TITLE[view]} onClose={close} onBack={() => setView('main')} keepOpen>
+      <Sheet title={VIEW_TITLE[view]} onClose={close} onBack={() => setView('main')} keepOpen history={false}>
         <div className="min-h-96 flex-1 overflow-y-auto p-card pt-2">
           {view === 'category' && (
             <Choices
@@ -234,7 +234,7 @@ export function ExpenseSheet({ onClose, editing }: Props) {
   const loading = [categoriesQuery, methodsQuery].find((query) => !query.data)
 
   return (
-    <Sheet title={editing ? '내역 수정' : <KindSwitch kind={draft.kind} onChange={switchKind} />} onClose={close} keepOpen={touched}>
+    <Sheet title={editing ? '내역 수정' : <KindSwitch kind={draft.kind} onChange={switchKind} />} onClose={close} keepOpen={touched} history={false}>
       <AmountForm onKey={type} onSubmit={() => void submit()}>
         <div className="min-h-0 flex-1 overflow-y-auto px-card">
           <TrialNotice />
@@ -289,6 +289,7 @@ export function ExpenseSheet({ onClose, editing }: Props) {
             )}
             <button
               type="button"
+              data-primary
               onClick={() => void submit()}
               disabled={problem !== null || saving}
               className="mt-1 h-button w-full rounded-button bg-primary font-semibold text-on-primary active:bg-primary-press disabled:bg-field disabled:text-t3"

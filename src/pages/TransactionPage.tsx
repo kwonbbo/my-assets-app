@@ -1,5 +1,6 @@
+import { X } from 'lucide-react'
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { useGoBack, useSheet } from '../layout/navigation'
 import { Page } from '../layout/Page'
 import { toAppError } from '../lib/errors'
@@ -22,19 +23,40 @@ const SOURCE_LABEL: Record<Transaction['source'], string> = {
 }
 
 /** 거래 상세: 확인, 수정, 삭제 */
+/** 폰: 내역 상세 화면 */
 export function TransactionPage() {
   const { transactionId = '' } = useParams()
   const transaction = useTransaction(transactionId)
+  const goBack = useGoBack('/ledger')
   return (
     <Page title="내역" back="/ledger">
-      {transaction.data ? <Detail transaction={transaction.data} /> : <QueryState query={transaction} />}
+      {transaction.data ? <Detail transaction={transaction.data} onLeave={goBack} /> : <QueryState query={transaction} />}
     </Page>
   )
 }
 
-function Detail({ transaction }: { transaction: Transaction }) {
+/** 넓은 화면: 가계부 목록 오른쪽에 펼친 상세. 닫으면 목록만 남습니다. */
+export function TransactionPane({ id }: { id: string }) {
+  const transaction = useTransaction(id)
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  const close = () => void navigate({ pathname: '/ledger', search }, { replace: true })
+  return (
+    <section aria-label="내역 상세">
+      <div className="flex min-h-touch items-center pb-2">
+        <h2 className="min-w-0 flex-1 text-heading">내역</h2>
+        <button type="button" onClick={close} aria-label="상세 닫기" className="-mr-2 grid size-touch place-items-center text-t2">
+          <X aria-hidden size={22} />
+        </button>
+      </div>
+      {transaction.data ? <Detail transaction={transaction.data} onLeave={close} /> : <QueryState query={transaction} />}
+    </section>
+  )
+}
+
+function Detail({ transaction, onLeave }: { transaction: Transaction; onLeave: () => void }) {
   const sheet = useSheet()
-  const goBack = useGoBack('/ledger')
+  const goBack = onLeave
   const update = useUpdateTransaction()
   const [asking, setAsking] = useState(false)
   const receipt = useReceiptUrl(transaction).data
@@ -58,7 +80,7 @@ function Detail({ transaction }: { transaction: Transaction }) {
   }
 
   return (
-    <div className="mx-auto grid max-w-page grid-cols-1 gap-stack">
+    <div className="mx-auto grid w-full max-w-page grid-cols-1 gap-stack">
       <Card>
         {transaction.needs_review && (
           <p className="mb-2 w-fit rounded-badge bg-warn-weak px-2 py-0.5 text-caption font-semibold text-warn">확인 필요</p>

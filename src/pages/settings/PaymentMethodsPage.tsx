@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Page } from '../../layout/Page'
+import { useIsSplit } from '../../layout/navigation'
+import { AsideEmpty, Page } from '../../layout/Page'
 import { toAppError } from '../../lib/errors'
 import { refreshSettings, useAccounts, usePaymentMethodsAll, useSettingsAction } from '../../queries'
 import {
@@ -16,7 +17,7 @@ import { Chip, Chips } from '../../ui/Chips'
 import { ActionRow, Confirm, EditToggle, HiddenBadge, MoveButtons, PickList, PrimaryButton, TextField, moved } from '../../ui/Edit'
 import { accountName, timeLabel, won } from '../../ui/format'
 import { QueryState } from '../../ui/QueryState'
-import { Sheet } from '../../ui/Sheet'
+import { Panel, Sheet } from '../../ui/Sheet'
 import { showToast } from '../../ui/toast-store'
 
 type Run = (job: () => Promise<unknown>, done?: string) => Promise<boolean>
@@ -62,6 +63,12 @@ export function PaymentMethodsPage() {
   const visible = items.filter((item) => showHidden || item.is_active)
   const hiddenCount = items.filter((item) => !item.is_active).length
   const open = items.find((item) => item.id === openId)
+  const split = useIsSplit()
+  const editor = open ? (
+    <MethodSheet key={open.id} item={open} items={items} run={run} busy={action.isPending} onClose={() => setOpenId(null)} />
+  ) : adding ? (
+    <AddSheet run={run} busy={action.isPending} nextOrder={Math.max(0, ...items.map((i) => i.sort_order)) + 1} onClose={() => setAdding(false)} />
+  ) : null
 
   /** 묶음 안에서 자리 바꾸기. 전체 순서는 카드 → 계좌 → 현금, 숨긴 것은 뒤로 */
   function move(title: string, index: number, by: -1 | 1) {
@@ -74,7 +81,12 @@ export function PaymentMethodsPage() {
   }
 
   return (
-    <Page title="결제수단" back="/more" actions={list.data ? <EditToggle on={editing} onToggle={() => setEditing(!editing)} /> : undefined}>
+    <Page
+      title="결제수단"
+      back="/more"
+      actions={list.data ? <EditToggle on={editing} onToggle={() => setEditing(!editing)} /> : undefined}
+      aside={split ? <Panel>{editor ?? <AsideEmpty text="결제수단을 누르면 여기서 고칠 수 있어요" />}</Panel> : undefined}
+    >
       <div className="mx-auto grid max-w-page grid-cols-1 gap-stack">
         {!list.data && <QueryState query={list} />}
         {list.data &&
@@ -88,8 +100,12 @@ export function PaymentMethodsPage() {
                     <button
                       type="button"
                       disabled={editing}
-                      onClick={() => setOpenId(item.id)}
-                      className="-mx-2 flex min-h-row min-w-0 flex-1 flex-col justify-center rounded-field px-2 text-left active:bg-field disabled:active:bg-transparent"
+                      onClick={() => {
+                        setAdding(false)
+                        setOpenId(item.id)
+                      }}
+                      aria-current={item.id === openId ? 'true' : undefined}
+                      className="-mx-2 flex min-h-row min-w-0 flex-1 flex-col justify-center rounded-field px-2 text-left active:bg-field disabled:active:bg-transparent aria-[current=true]:bg-primary-weak"
                     >
                       <span className="flex items-center font-semibold">
                         <span className="truncate">{item.name}</span>
@@ -115,10 +131,16 @@ export function PaymentMethodsPage() {
             {showHidden ? '숨긴 결제수단 감추기' : `숨긴 결제수단 ${hiddenCount}개 보기`}
           </button>
         )}
-        {list.data && !editing && <PrimaryButton onClick={() => setAdding(true)}>결제수단 추가</PrimaryButton>}
+        {list.data && !editing && <PrimaryButton
+            onClick={() => {
+              setOpenId(null)
+              setAdding(true)
+            }}
+          >
+            결제수단 추가
+          </PrimaryButton>}
       </div>
-      {open && <MethodSheet key={open.id} item={open} items={items} run={run} busy={action.isPending} onClose={() => setOpenId(null)} />}
-      {adding && <AddSheet run={run} busy={action.isPending} nextOrder={Math.max(0, ...items.map((i) => i.sort_order)) + 1} onClose={() => setAdding(false)} />}
+      {!split && editor}
     </Page>
   )
 }

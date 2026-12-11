@@ -1,5 +1,7 @@
 import { ChartLine, House, Menu, ReceiptText, type LucideIcon } from 'lucide-react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { showToast } from '../ui/toast-store'
 
 export interface Tab {
   path: string
@@ -15,7 +17,13 @@ export const TABS: Tab[] = [
   { path: '/more', label: '전체', icon: Menu },
 ]
 
-/** 지금이 탭 화면인지. 상세 화면에서는 하단 탭바를 숨깁니다. */
+/** 메뉴의 이 탭을 켜 둘지: 탭 화면이거나 그 탭에 속한 상세 화면 */
+export function isTabActive(tabPath: string, pathname: string): boolean {
+  const path = pathname.replace(/(.)\/+$/, '$1')
+  return path === tabPath || parentOf(path) === tabPath
+}
+
+/** 지금이 탭 화면인지. 폰의 상세 화면에서는 하단 탭바를 숨깁니다. */
 export function useIsTabPage(): boolean {
   const { pathname } = useLocation()
   const path = pathname.replace(/(.)\/+$/, '$1')
@@ -26,10 +34,89 @@ export function useIsTabPage(): boolean {
 export function useGoBack(fallback: string): () => void {
   const navigate = useNavigate()
   return () => {
-    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0
-    if (index > 0) void navigate(-1)
+    const state = window.history.state as { idx?: number; usr?: { overlay?: string } } | null
+    const index = state?.idx ?? 0
+    const overlay = state?.usr?.overlay ? 1 : 0 // 열려 있는 시트가 쌓은 기록까지 함께 빼기
+    if (index - overlay > 0) void navigate(-(1 + overlay))
     else void navigate(fallback, { replace: true })
   }
+}
+
+const SPLIT_QUERY = '(min-width: 42.5rem)' // tokens.css 의 wide
+
+/** 목록+상세 2단으로 보이는 폭인지 (폴드 펼침·탭·PC) */
+export function useIsSplit(): boolean {
+  return useSyncExternalStore(subscribeSplit, () => window.matchMedia(SPLIT_QUERY).matches)
+}
+
+function subscribeSplit(onChange: () => void) {
+  const query = window.matchMedia(SPLIT_QUERY)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+/** 상세 화면이 속한 탭 (바로 들어왔을 때 뒤로가기가 갈 곳, 메뉴에서 켜 둘 탭) */
+export function parentOf(pathname: string): string | null {
+  const path = pathname.replace(/(.)\/+$/, '$1')
+  if (TABS.some((tab) => tab.path === path)) return null
+  if (path.startsWith('/ledger/')) return '/ledger'
+  if (path.startsWith('/invest/')) return '/invest'
+  if (path.startsWith('/accounts/')) return '/'
+  return '/more'
+}
+
+let entryChecked = false
+
+/**
+ * 홈 화면 바로가기로 시트나 상세 화면에 곧장 들어오면, 그 아래에 탭 화면 기록을 깔아 둡니다.
+ * 그래야 첫 뒤로가기가 앱 종료가 아니라 시트 닫기·목록으로 돌아가기가 됩니다.
+ */
+export function useEntryHistory() {
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  useEffect(() => {
+    if (entryChecked) return
+    entryChecked = true
+    if (((window.history.state as { idx?: number } | null)?.idx ?? 0) !== 0) return
+    const params = new URLSearchParams(search)
+    const hasSheet = SHEET_KEYS.some((key) => params.has(key))
+    const parent = parentOf(pathname)
+    if (!hasSheet && !parent) return
+    void navigate({ pathname: parent ?? pathname, search: withSheet(search, {}) }, { replace: true })
+    void navigate({ pathname, search }, { state: hasSheet ? { sheet: true } : null })
+    // 앱을 열 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}
+
+let exitArmed = false
+
+/**
+ * 터치 기기에서 처음 연 탭 화면에서 뒤로가기를 하면 바로 닫지 않고 "한 번 더 누르면 종료돼요".
+ * 2초 안에 한 번 더 누르면 닫히고, 지나면 다시 막아 둡니다.
+ */
+export function useExitGuard() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const isTab = useIsTabPage()
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: coarse)').matches) return
+    if (!isTab || ((window.history.state as { idx?: number } | null)?.idx ?? 0) !== 0) return
+    const arm = () => {
+      if (((window.history.state as { idx?: number } | null)?.idx ?? 0) !== 0) return
+      exitArmed = true
+      void navigate({ pathname: location.pathname, search: location.search }, { state: { guard: true }, preventScrollReset: true })
+    }
+    if (!exitArmed) {
+      arm()
+      return
+    }
+    exitArmed = false // 막아 둔 기록이 빠짐 = 뒤로가기를 누름
+    showToast('한 번 더 누르면 종료돼요')
+    const timer = window.setTimeout(arm, 2000)
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.key])
 }
 
 const SHEET_KEYS = ['add', 'edit', 'balance', 'next'] as const

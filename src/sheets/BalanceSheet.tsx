@@ -39,7 +39,7 @@ export function BalanceSheet({ accountId, chain, onNext, onClose }: Props) {
   }
 
   return (
-    <Sheet title={account ? accountName(account) : '잔액 수정'} onClose={close} keepOpen={dirty}>
+    <Sheet title={account ? accountName(account) : '잔액 수정'} onClose={close} keepOpen={dirty} history={false}>
       {account ? (
         <BalanceForm key={account.account_id} account={account} rest={chain ? rest.length : null} onDirty={setDirty} onNext={goNext} onClose={close} />
       ) : (
@@ -154,6 +154,7 @@ function BalanceForm({ account, rest, onDirty, onNext, onClose }: FormProps) {
           )}
           <button
             type="button"
+            data-primary
             onClick={submitMain}
             disabled={!ready || save.isPending}
             className="h-button min-w-0 flex-1 rounded-button bg-primary font-semibold text-on-primary active:bg-primary-press disabled:bg-field disabled:text-t3"

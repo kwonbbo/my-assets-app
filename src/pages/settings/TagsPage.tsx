@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Page } from '../../layout/Page'
+import { useIsSplit } from '../../layout/navigation'
+import { AsideEmpty, Page } from '../../layout/Page'
 import { toAppError } from '../../lib/errors'
 import { refreshSettings, useReviewTags, useSettingsAction } from '../../queries'
 import { addReviewTag, deleteReviewTag, mergeReviewTag, reorderReviewTags, TAG_COLORS, updateReviewTag, type ReviewTagItem } from '../../services'
@@ -8,7 +9,7 @@ import { Card } from '../../ui/Card'
 import { ActionRow, Confirm, EditToggle, HiddenBadge, MoveButtons, PickList, PrimaryButton, TagDot, TAG_COLOR_NAME, TextField, moved } from '../../ui/Edit'
 import { won } from '../../ui/format'
 import { QueryState } from '../../ui/QueryState'
-import { Sheet } from '../../ui/Sheet'
+import { Panel, Sheet } from '../../ui/Sheet'
 import { showToast } from '../../ui/toast-store'
 
 type Run = (job: () => Promise<unknown>, done?: string) => Promise<boolean>
@@ -37,6 +38,12 @@ export function TagsPage() {
   const visible = items.filter((tag) => showHidden || tag.is_active)
   const hiddenCount = items.length - items.filter((tag) => tag.is_active).length
   const open = items.find((tag) => tag.id === openId)
+  const split = useIsSplit()
+  const editor = open ? (
+    <TagSheet key={open.id} tag={open} items={items} run={run} busy={action.isPending} onClose={() => setOpenId(null)} />
+  ) : adding ? (
+    <AddSheet run={run} busy={action.isPending} nextOrder={Math.max(0, ...items.map((t) => t.sort_order)) + 1} onClose={() => setAdding(false)} />
+  ) : null
 
   function move(index: number, by: -1 | 1) {
     const order = moved(visible, index, by)
@@ -44,7 +51,12 @@ export function TagsPage() {
   }
 
   return (
-    <Page title="회고 태그" back="/more" actions={tags.data ? <EditToggle on={editing} onToggle={() => setEditing(!editing)} /> : undefined}>
+    <Page
+      title="회고 태그"
+      back="/more"
+      actions={tags.data ? <EditToggle on={editing} onToggle={() => setEditing(!editing)} /> : undefined}
+      aside={split ? <Panel>{editor ?? <AsideEmpty text="태그를 누르면 여기서 고칠 수 있어요" />}</Panel> : undefined}
+    >
       <div className="mx-auto grid max-w-page grid-cols-1 gap-stack">
         {!tags.data && <QueryState query={tags} />}
         {tags.data && (
@@ -55,8 +67,12 @@ export function TagsPage() {
                 <button
                   type="button"
                   disabled={editing}
-                  onClick={() => setOpenId(tag.id)}
-                  className="-mx-2 flex min-h-row min-w-0 flex-1 items-center gap-3 rounded-field px-2 text-left active:bg-field disabled:active:bg-transparent"
+                  onClick={() => {
+                    setAdding(false)
+                    setOpenId(tag.id)
+                  }}
+                  aria-current={tag.id === openId ? 'true' : undefined}
+                  className="-mx-2 flex min-h-row min-w-0 flex-1 items-center gap-3 rounded-field px-2 text-left active:bg-field disabled:active:bg-transparent aria-[current=true]:bg-primary-weak"
                 >
                   <TagDot color={tag.color} size={12} />
                   <span className="min-w-0 flex-1">
@@ -87,13 +103,19 @@ export function TagsPage() {
         )}
         {tags.data && !editing && (
           <>
-            <PrimaryButton onClick={() => setAdding(true)}>태그 추가</PrimaryButton>
+            <PrimaryButton
+              onClick={() => {
+                setOpenId(null)
+                setAdding(true)
+              }}
+            >
+              태그 추가
+            </PrimaryButton>
             <p className="px-1 text-caption text-t3">거래 상세 화면에서 태그를 붙여요. 금액은 이번 달 합계예요.</p>
           </>
         )}
       </div>
-      {open && <TagSheet key={open.id} tag={open} items={items} run={run} busy={action.isPending} onClose={() => setOpenId(null)} />}
-      {adding && <AddSheet run={run} busy={action.isPending} nextOrder={Math.max(0, ...items.map((t) => t.sort_order)) + 1} onClose={() => setAdding(false)} />}
+      {!split && editor}
     </Page>
   )
 }

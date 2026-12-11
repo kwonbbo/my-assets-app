@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
+import { useIsSplit } from '../layout/navigation'
 import type { Transaction } from '../services'
 import { dayHeading, signed } from './format'
 
@@ -27,8 +28,20 @@ export function TransactionList({ rows, withMonth = false }: { rows: Transaction
 }
 
 function TransactionRow({ row }: { row: Transaction }) {
+  const split = useIsSplit()
+  const { pathname, search } = useLocation()
+  const { transactionId } = useParams()
+  const inLedger = pathname.startsWith('/ledger')
+  // 넓은 화면의 가계부: 오른쪽 상세만 바꾸고 기록은 쌓지 않음(뒤로가기 한 번에 나감). 보던 달·필터는 그대로
+  const inPlace = split && inLedger
   return (
-    <Link to={`/ledger/${row.id}`} className="-mx-2 flex min-h-row items-center gap-3 rounded-field px-2 py-1 active:bg-field">
+    <Link
+      to={{ pathname: `/ledger/${row.id}`, search: inPlace ? search : '' }}
+      replace={inPlace}
+      preventScrollReset={inPlace}
+      aria-current={row.id === transactionId ? 'true' : undefined}
+      className="-mx-2 flex min-h-row items-center gap-3 rounded-field px-2 py-1 active:bg-field aria-[current=true]:bg-primary-weak"
+    >
       <span className="min-w-0 flex-1">
         <span className="block truncate">{row.title}</span>
         <span className="block truncate text-caption text-t3">

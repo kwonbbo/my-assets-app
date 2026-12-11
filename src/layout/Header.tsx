@@ -3,6 +3,8 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { useGoBack } from './navigation'
 
 export interface HeaderProps {
+  /** 본문과 같은 폭 (Page 가 정함) */
+  width?: string
   title: string
   /** 상세 화면이면 돌아갈 주소. 있으면 뒤로가기 버튼이 생깁니다. */
   back?: string
@@ -11,7 +13,7 @@ export interface HeaderProps {
 }
 
 /** 위에 고정되는 제목 줄. 스크롤하면 아래에 얇은 선이 생깁니다. */
-export function Header({ title, back, actions }: HeaderProps) {
+export function Header({ title, back, actions, width = 'max-w-page desk:max-w-desk' }: HeaderProps) {
   const goBack = useGoBack(back ?? '/')
   const scrolled = useScrolled()
 
@@ -19,7 +21,7 @@ export function Header({ title, back, actions }: HeaderProps) {
     <header
       className={`pt-safe pr-safe sticky top-0 z-10 border-b bg-page ${scrolled ? 'border-line' : 'border-transparent'}`}
     >
-      <div className="mx-auto flex h-header max-w-page items-center px-gutter desk:max-w-desk">
+      <div className={`mx-auto flex h-header-bar items-center px-gutter ${width}`}>
         {back && (
           <button type="button" onClick={goBack} aria-label="뒤로" className="-ml-3 grid size-touch place-items-center">
             <ChevronLeft aria-hidden size={26} />

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { Page } from '../../layout/Page'
+import { useIsSplit } from '../../layout/navigation'
+import { AsideEmpty, Page } from '../../layout/Page'
 import { toAppError } from '../../lib/errors'
 import { refreshSettings, useCategoryTree, useSettingsAction } from '../../queries'
 import {
@@ -19,7 +20,7 @@ import { ActionRow, Confirm, EditToggle, HiddenBadge, MoveButtons, PickList, Pri
 import { won } from '../../ui/format'
 import { QueryState } from '../../ui/QueryState'
 import { Segmented } from '../../ui/Segmented'
-import { Sheet } from '../../ui/Sheet'
+import { Panel, Sheet } from '../../ui/Sheet'
 import { showToast } from '../../ui/toast-store'
 
 const KINDS: { value: CategoryKind; label: string }[] = [
@@ -66,6 +67,20 @@ export function CategoriesPage() {
   const all = roots.flatMap((group) => [group, ...group.children])
   const hiddenCount = all.filter((node) => !node.isActive).length
   const open = sheet?.type === 'node' ? all.find((node) => node.id === sheet.id) : undefined
+  const split = useIsSplit()
+  const editor = open ? (
+    <CategorySheet key={open.id} node={open} roots={roots} run={run} busy={action.isPending} onClose={() => setSheet(null)} />
+  ) : sheet?.type === 'add-group' ? (
+    <AddGroupSheet
+      key={sheet.section}
+      kind={kind}
+      section={sheet.section}
+      nextOrder={Math.max(0, ...roots.map((group) => group.sortOrder)) + 1}
+      run={run}
+      busy={action.isPending}
+      onClose={() => setSheet(null)}
+    />
+  ) : null
 
   /** 보이는 것끼리 자리를 바꾸고, 숨긴 것은 뒤에 그대로 */
   function move(list: CategoryNode[], index: number, by: -1 | 1) {
@@ -75,7 +90,12 @@ export function CategoriesPage() {
   }
 
   return (
-    <Page title="분류" back="/more" actions={tree.data ? <EditToggle on={editing} onToggle={() => setEditing(!editing)} /> : undefined}>
+    <Page
+      title="분류"
+      back="/more"
+      actions={tree.data ? <EditToggle on={editing} onToggle={() => setEditing(!editing)} /> : undefined}
+      aside={split ? <Panel>{editor ?? <AsideEmpty text="분류를 누르면 여기서 고칠 수 있어요" />}</Panel> : undefined}
+    >
       <div className="mx-auto grid max-w-page grid-cols-1 gap-stack">
         <Segmented label="종류" options={KINDS} value={kind} onChange={(value) => setParams({ kind: value }, { replace: true })} />
         {!tree.data && <QueryState query={tree} />}
@@ -99,6 +119,7 @@ export function CategoriesPage() {
                 {visible.map((group, index) => (
                   <GroupBlock
                     key={group.id}
+                    selected={sheet?.type === 'node' ? sheet.id : null}
                     group={group}
                     editing={editing}
                     showHidden={showHidden}
@@ -121,18 +142,7 @@ export function CategoriesPage() {
           <p className="px-1 text-caption text-t3">이름을 바꾸거나 숨겨도 지난 내역과 합계는 그대로예요. 숨기면 입력 목록에서만 빠져요.</p>
         )}
       </div>
-
-      {open && <CategorySheet key={open.id} node={open} roots={roots} run={run} busy={action.isPending} onClose={() => setSheet(null)} />}
-      {sheet?.type === 'add-group' && (
-        <AddGroupSheet
-          kind={kind}
-          section={sheet.section}
-          nextOrder={Math.max(0, ...roots.map((group) => group.sortOrder)) + 1}
-          run={run}
-          busy={action.isPending}
-          onClose={() => setSheet(null)}
-        />
-      )}
+      {!split && editor}
     </Page>
   )
 }
@@ -148,7 +158,7 @@ function usageText(node: CategoryNode): string {
   return parts.join(' · ')
 }
 
-function Line({ label, caption, right, onClick, indent }: { label: ReactNode; caption: string; right?: ReactNode; onClick?: () => void; indent?: boolean }) {
+function Line({ label, caption, right, onClick, indent, current }: { label: ReactNode; caption: string; right?: ReactNode; onClick?: () => void; indent?: boolean; current?: boolean }) {
   const body = (
     <span className={`min-w-0 flex-1 ${indent ? 'pl-4' : ''}`}>
       <span className={`flex items-center truncate ${indent ? '' : 'font-semibold'}`}>{label}</span>
@@ -158,7 +168,7 @@ function Line({ label, caption, right, onClick, indent }: { label: ReactNode; ca
   return (
     <div className="flex min-h-row items-center gap-2 border-t border-line first:border-0">
       {onClick ? (
-        <button type="button" onClick={onClick} className="-mx-2 flex min-h-row min-w-0 flex-1 items-center rounded-field px-2 text-left active:bg-field">
+        <button type="button" onClick={onClick} aria-current={current ? 'true' : undefined} className="-mx-2 flex min-h-row min-w-0 flex-1 items-center rounded-field px-2 text-left active:bg-field aria-[current=true]:bg-primary-weak">
           {body}
         </button>
       ) : (
@@ -169,8 +179,9 @@ function Line({ label, caption, right, onClick, indent }: { label: ReactNode; ca
   )
 }
 
-function GroupBlock({ group, editing, showHidden, busy, onOpen, onUp, onDown, onMoveChild }: {
+function GroupBlock({ group, selected, editing, showHidden, busy, onOpen, onUp, onDown, onMoveChild }: {
   group: CategoryNode
+  selected: string | null
   editing: boolean
   showHidden: boolean
   busy: boolean
@@ -190,6 +201,7 @@ function GroupBlock({ group, editing, showHidden, busy, onOpen, onUp, onDown, on
           </>
         }
         caption={usageText(group)}
+        current={selected === group.id}
         onClick={editing ? undefined : () => onOpen(group.id)}
         right={editing && <MoveButtons label={group.name} onUp={onUp} onDown={onDown} busy={busy} />}
       />
@@ -204,6 +216,7 @@ function GroupBlock({ group, editing, showHidden, busy, onOpen, onUp, onDown, on
             </>
           }
           caption={usageText(child) + (child.isDefault ? ' · 카드 알림 기본' : '')}
+          current={selected === child.id}
           onClick={editing ? undefined : () => onOpen(child.id)}
           right={
             editing ? (

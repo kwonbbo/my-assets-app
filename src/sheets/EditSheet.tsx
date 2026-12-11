@@ -13,7 +13,7 @@ export function EditSheet({ id, onClose }: { id: string; onClose: () => void }) 
 function Loading({ query, onClose }: { query: ReturnType<typeof useTransaction>; onClose: () => void }) {
   const { close } = useCloseOnce(onClose)
   return (
-    <Sheet title="내역 수정" onClose={close}>
+    <Sheet title="내역 수정" onClose={close} history={false}>
       <div className="px-card pb-6">
         <QueryState query={query} />
       </div>

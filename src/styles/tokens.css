@@ -102,17 +102,24 @@
 
   /* ── 레이아웃 ── */
   --spacing-key: clamp(2.5rem, 6.4dvh, 3.25rem); /* 키패드 한 칸. 화면이 낮으면 줄어듦 */
-  --spacing-header: 3.5rem; /* 56 상단 헤더 */
+  --spacing-header: 3.25rem; /* 52 상단 헤더 (폰·폴드·탭 세로) */
+  --spacing-header-desk: 3rem; /* 48 상단 헤더 (탭 가로·PC) */
   --spacing-tabbar: 3.5rem; /* 56 하단 탭바 (제스처 바 제외) */
-  --spacing-rail: 5rem; /* 80 폴더블·태블릿 왼쪽 메뉴 */
-  --spacing-side: 13.75rem; /* 220 PC 왼쪽 메뉴 */
+  --spacing-side: 15rem; /* 240 왼쪽 메뉴 (탭 가로·PC) */
   --container-dialog: 30rem; /* 480 가운데 창, 로그인 */
   --container-page: 40rem; /* 640 본문 */
-  --container-desk: 60rem; /* 960 PC 본문 */
-  --container-shell: 73.75rem; /* 1180 PC 메뉴 + 본문 */
+  --container-desk: 60rem; /* 960 PC 본문 (글·입력 위주 화면) */
+  --container-board: 75rem; /* 1200 대시보드·목록+상세 화면 */
+  --container-shell: 90rem; /* 1440 메뉴 + 본문 */
   --breakpoint-*: initial;
-  --breakpoint-wide: 37.5rem; /* 600~ 폴더블·태블릿   wide: */
-  --breakpoint-desk: 64rem; /* 1024~ PC             desk: */
+  /*
+   * 화면 폭 3단계. 마우스인지 터치인지는 폭이 아니라 기기로 판단합니다(호버는 마우스에서만, 버튼은 늘 44px 이상).
+   *   ~679    폰, 폴드 접힘       1단, 하단 탭바
+   *   wide:   680~ 폴드 펼침, 탭 세로   목록+상세 2단, 대시보드 2열, 하단 탭바
+   *   desk:   1024~ 탭 가로, PC        왼쪽 메뉴 240, 헤더 48, 대시보드 3열
+   */
+  --breakpoint-wide: 42.5rem;
+  --breakpoint-desk: 64rem;
 
   /* ── 모서리 ── rounded-card 등. 원형은 rounded-full */
   --radius-badge: 0.5rem; /* 8 */
@@ -152,7 +159,7 @@
 /* 본문 아래 여백: 마지막 줄이 하단 탭바에 가리지 않게 */
 @utility pb-page {
   padding-bottom: calc(var(--spacing-tabbar) + env(safe-area-inset-bottom) + 1.5rem);
-  @variant wide {
+  @variant desk {
     padding-bottom: calc(env(safe-area-inset-bottom) + 2rem);
   }
 }
@@ -160,8 +167,36 @@
 /* 되돌리기 알림 위치: 하단 탭바 바로 위 */
 @utility bottom-toast {
   bottom: calc(var(--spacing-tabbar) + env(safe-area-inset-bottom) + 0.75rem);
-  @variant wide {
+  @variant desk {
     bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
+  }
+}
+
+/* 헤더 높이 */
+@utility h-header-bar {
+  height: var(--spacing-header);
+  @variant desk {
+    height: var(--spacing-header-desk);
+  }
+}
+
+/* 목록+상세 2단: 헤더와 탭바를 뺀 높이를 채우고, 양쪽은 따로 스크롤 */
+@utility h-split {
+  /* 2px = 헤더 아래 선 + 탭바 위 선 */
+  height: calc(100dvh - var(--spacing-header) - env(safe-area-inset-top) - var(--spacing-tabbar) - env(safe-area-inset-bottom) - 2px);
+  @variant desk {
+    height: calc(100dvh - var(--spacing-header-desk) - env(safe-area-inset-top) - 1px);
+  }
+}
+
+/*
+ * 2단 나누기. 탭 세로·PC 는 목록 40 : 상세 60.
+ * 폴드 펼침(정사각형에 가까운 화면)은 가운데 주름을 피해 50:50 으로 나누고, 주름 자리는 빈 틈(24px)이 됩니다.
+ */
+@utility split-cols {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  @media (max-width: 63.999rem) and (min-aspect-ratio: 4/5) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 

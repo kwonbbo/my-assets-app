@@ -107,7 +107,7 @@ export function Confirm({ children, confirmLabel, busy, danger, onConfirm, onCan
 
 export function PrimaryButton({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="h-button w-full rounded-button bg-primary font-semibold text-on-primary active:bg-primary-press disabled:opacity-40">
+    <button type="button" data-primary disabled={disabled} onClick={onClick} className="h-button w-full rounded-button bg-primary font-semibold text-on-primary active:bg-primary-press disabled:opacity-40">
       {children}
     </button>
   )

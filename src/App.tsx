@@ -11,10 +11,9 @@ import { AssetsPage } from './pages/AssetsPage'
 import { HoldingPage } from './pages/HoldingPage'
 import { HomePage } from './pages/HomePage'
 import { InvestPage } from './pages/InvestPage'
-import { LedgerPage } from './pages/LedgerPage'
+import { LedgerScreen } from './pages/LedgerPage'
 import { MorePage } from './pages/MorePage'
 import { SignInPage } from './pages/SignInPage'
-import { TransactionPage } from './pages/TransactionPage'
 import { queryClient } from './queries'
 
 const router = createBrowserRouter(
@@ -23,8 +22,8 @@ const router = createBrowserRouter(
       element: <AppShell />,
       children: [
         { path: '/', element: <HomePage /> },
-        { path: '/ledger', element: <LedgerPage /> },
-        { path: '/ledger/:transactionId', element: <TransactionPage /> },
+        { path: '/ledger', element: <LedgerScreen /> },
+        { path: '/ledger/:transactionId', element: <LedgerScreen /> },
         { path: '/invest', element: <InvestPage /> },
         { path: '/invest/:holdingId', element: <HoldingPage /> },
         { path: '/more', element: <MorePage /> },

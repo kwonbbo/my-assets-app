@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
-import { Page } from '../layout/Page'
+import { useParams, useSearchParams } from 'react-router'
+import { useIsSplit } from '../layout/navigation'
+import { AsideEmpty, Page } from '../layout/Page'
 import { currentMonth, shiftMonth, type YearMonth } from '../lib/date'
 import { useCashflow, useMonthTransactions, useReviewTransactions, useSearchTransactions } from '../queries'
 import { Card } from '../ui/Card'
@@ -11,12 +12,25 @@ import { QueryState } from '../ui/QueryState'
 import { Segmented } from '../ui/Segmented'
 import { TransactionList } from '../ui/TransactionList'
 import { LedgerAnalysis } from './LedgerAnalysis'
+import { TransactionPage, TransactionPane } from './TransactionPage'
 
 /*
  * 보고 있는 상태를 주소에 둡니다. 상세 화면에 갔다 돌아와도 그대로입니다.
  *   ?month=2026-11  ?view=analysis  ?kind=expense  ?category={id}  |  ?review=1  |  ?q=검색어
  */
-export function LedgerPage() {
+/**
+ * 가계부 (/ledger, /ledger/:id)
+ * - 폰: 목록 화면과 상세 화면이 따로
+ * - 넓은 화면(680~): 목록 + 오른쪽 상세 2단
+ */
+export function LedgerScreen() {
+  const split = useIsSplit()
+  const { transactionId } = useParams()
+  if (!split) return transactionId ? <TransactionPage /> : <LedgerPage aside={undefined} />
+  return <LedgerPage aside={transactionId ? <TransactionPane key={transactionId} id={transactionId} /> : <AsideEmpty text="내역을 누르면 여기에 자세히 보여요" />} />
+}
+
+function LedgerPage({ aside }: { aside: ReactNode | undefined }) {
   const [params, setParams] = useSearchParams()
 
   function update(patch: Record<string, string | null>, push = false) {
@@ -28,16 +42,16 @@ export function LedgerPage() {
     setParams(next, { replace: !push, preventScrollReset: !push })
   }
 
-  if (params.has('q')) return <SearchView initial={params.get('q') ?? ''} onSearch={(q) => update({ q })} onClose={() => update({ q: null })} />
-  if (params.has('review')) return <ReviewView onClose={() => update({ review: null })} />
-  return <MonthView params={params} update={update} />
+  if (params.has('q')) return <SearchView initial={params.get('q') ?? ''} onSearch={(q) => update({ q })} onClose={() => update({ q: null })} aside={aside} />
+  if (params.has('review')) return <ReviewView onClose={() => update({ review: null })} aside={aside} />
+  return <MonthView params={params} update={update} aside={aside} />
 }
 
 type Update = (patch: Record<string, string | null>, push?: boolean) => void
 
 /* ── 한 달 ────────────────────────────────────────────── */
 
-function MonthView({ params, update }: { params: URLSearchParams; update: Update }) {
+function MonthView({ params, update, aside }: { params: URLSearchParams; update: Update; aside: ReactNode | undefined }) {
   const asked = params.get('month') ?? ''
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) && asked <= currentMonth() ? asked : currentMonth()
   const view = params.get('view') === 'analysis' ? 'analysis' : 'list'
@@ -48,6 +62,8 @@ function MonthView({ params, update }: { params: URLSearchParams; update: Update
   return (
     <Page
       title={monthLabel(month)}
+      layout={view === 'analysis' ? 'board' : 'page'}
+      aside={view === 'list' ? aside : undefined}
       actions={
         <>
           <HeaderButton label="이전 달" onClick={() => goMonth(-1)}>
@@ -147,10 +163,11 @@ function MonthList({ month, params, update }: { month: YearMonth; params: URLSea
 
 /* ── 확인 필요 ────────────────────────────────────────── */
 
-function ReviewView({ onClose }: { onClose: () => void }) {
+function ReviewView({ onClose, aside }: { onClose: () => void; aside: ReactNode | undefined }) {
   const transactions = useReviewTransactions()
   return (
     <Page
+      aside={aside}
       title="확인 필요"
       actions={
         <HeaderButton label="닫기" edge onClick={onClose}>
@@ -174,7 +191,7 @@ function ReviewView({ onClose }: { onClose: () => void }) {
 
 /* ── 검색 ─────────────────────────────────────────────── */
 
-function SearchView({ initial, onSearch, onClose }: { initial: string; onSearch: (q: string) => void; onClose: () => void }) {
+function SearchView({ initial, onSearch, onClose, aside }: { initial: string; onSearch: (q: string) => void; onClose: () => void; aside: ReactNode | undefined }) {
   const [typed, setTyped] = useState(initial)
   const word = initial.trim()
   const result = useSearchTransactions(word)
@@ -188,6 +205,7 @@ function SearchView({ initial, onSearch, onClose }: { initial: string; onSearch:
 
   return (
     <Page
+      aside={aside}
       title="검색"
       actions={
         <HeaderButton label="닫기" edge onClick={onClose}>

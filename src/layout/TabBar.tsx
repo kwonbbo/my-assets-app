@@ -1,11 +1,11 @@
 import { Plus } from 'lucide-react'
-import { NavLink, useLocation } from 'react-router'
-import { TABS, type Tab } from './navigation'
+import { Link, useLocation } from 'react-router'
+import { isTabActive, TABS, type Tab } from './navigation'
 
-/** 폰의 하단 탭바. 제스처 바 높이만큼 아래를 비웁니다. */
+/** 폰·폴드·탭 세로의 하단 탭바(56). 제스처 바 높이만큼 아래를 비웁니다. */
 export function TabBar({ onAdd }: { onAdd: () => void }) {
   return (
-    <nav aria-label="주 메뉴" className="hide-while-typing pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card wide:hidden">
+    <nav aria-label="주 메뉴" className="hide-while-typing pb-safe fixed inset-x-0 bottom-0 z-20 border-t border-line bg-card desk:hidden">
       <div className="grid h-tabbar grid-cols-5">
         {TABS.slice(0, 2).map((tab) => (
           <TabLink key={tab.path} tab={tab} />
@@ -26,9 +26,9 @@ export function TabBar({ onAdd }: { onAdd: () => void }) {
 function TabLink({ tab: { path, label, icon: Icon } }: { tab: Tab }) {
   const { pathname, search } = useLocation()
   return (
-    <NavLink
+    <Link
       to={path}
-      end
+      aria-current={isTabActive(path, pathname) ? 'page' : undefined}
       onClick={(event) => {
         if (pathname !== path || search) return
         event.preventDefault() // 보고 있는 탭을 다시 누르면 맨 위로
@@ -38,6 +38,6 @@ function TabLink({ tab: { path, label, icon: Icon } }: { tab: Tab }) {
     >
       <Icon aria-hidden size={24} />
       {label}
-    </NavLink>
+    </Link>
   )
 }
