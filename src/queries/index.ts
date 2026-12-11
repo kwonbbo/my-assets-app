@@ -8,6 +8,10 @@ import {
   dismissAlert,
   getAlertKeyInfo,
   getDashboard,
+  getMonthChange,
+  getMonthSavings,
+  getNetWorthTrend,
+  listGoalProgress,
   getPortfolio,
   getReceiptUrl,
   getTransaction,
@@ -55,6 +59,22 @@ function refreshMoney() {
 }
 
 /* ── 조회 ─────────────────────────────────────────────── */
+
+export function useNetWorthTrend(months: number) {
+  return useQuery({ queryKey: ['money', 'trend', months], queryFn: () => getNetWorthTrend(months), placeholderData: (previous) => previous })
+}
+
+export function useMonthChange() {
+  return useQuery({ queryKey: ['money', 'month-change'], queryFn: getMonthChange })
+}
+
+export function useGoalProgress() {
+  return useQuery({ queryKey: ['money', 'goals'], queryFn: listGoalProgress })
+}
+
+export function useMonthSavings() {
+  return useQuery({ queryKey: ['money', 'month-savings'], queryFn: () => getMonthSavings() })
+}
 
 export function useDashboard() {
   return useQuery({ queryKey: ['money', 'dashboard'], queryFn: getDashboard })

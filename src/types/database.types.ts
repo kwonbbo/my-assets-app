@@ -41,6 +41,8 @@ export type JobState = 'ok' | 'partial' | 'error'
 export type AlertStatus = 'recorded' | 'matched' | 'canceled' | 'unread' | 'dismissed'
 export type AlertKind = 'approve' | 'cancel' | 'decline'
 export type PriceSource = 'auto' | 'manual' | 'none'
+/** 추이의 한 점이 어디서 왔는지: 앱 월말 기록 · 시트 값 · 거꾸로 계산한 추정 · 지금 */
+export type TrendBasis = 'app' | 'sheet' | 'estimate' | 'live'
 export type CategorySection = 'income' | 'saving' | 'fixed' | 'variable'
 export type TransferSource = 'manual' | 'import' | 'recurring' | 'estimate' | 'bank_alert'
 export type TagColor = 'gray' | 'blue' | 'green' | 'orange' | 'red' | 'purple'
@@ -535,6 +537,8 @@ export type Database = {
           note: string | null
           created_at: string
           updated_at: string
+          /** 비어 있음 = 앱 기록, sheet = 시트(자산관리 탭)에서 옮긴 값 */
+          basis: 'sheet' | null
         }
         ComputedFields: never
         Insert: {
@@ -1267,6 +1271,32 @@ export type Database = {
       }
     }
     Functions: {
+      net_worth_trend: {
+        Args: { p_months?: number }
+        Returns: { month: MonthString; total_assets: number; total_debt: number; net_worth: number; basis: TrendBasis }[]
+      }
+      month_change: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          month: MonthString
+          prev_month: MonthString | null
+          prev_basis: TrendBasis | null
+          prev_net_worth: number | null
+          net_worth: number
+          change: number | null
+          income: number
+          spending: number
+          interest: number
+          flow: number
+          investment_change: number | null
+          real_estate_change: number | null
+          other: number | null
+          saved_transfers: number
+          invested: number
+          principal: number
+          kept: number
+        }[]
+      }
       add_subcategory: { Args: { p_parent: string; p_name: string }; Returns: string }
       merge_category: { Args: { p_from: string; p_into: string }; Returns: number }
       reorder_categories: { Args: { p_ids: string[] }; Returns: undefined }

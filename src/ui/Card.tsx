@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
 /** 흰 카드. 제목과 오른쪽 버튼은 필요할 때만 */
-export function Card({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
+export function Card({ title, action, children, className = '' }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className="rounded-card bg-card p-card">
+    <section className={`rounded-card bg-card p-card ${className}`}>
       {title && (
         <div className="-mt-2 mb-1 flex min-h-touch items-center justify-between gap-3">
           <h2 className="text-heading">{title}</h2>

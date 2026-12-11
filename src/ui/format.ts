@@ -90,3 +90,18 @@ export function timeLabel(timestamp: string): string {
 export function isOlderThan(timestamp: string, days: number): boolean {
   return Date.now() - Date.parse(timestamp) > days * 86_400_000
 }
+
+/** 그래프 눈금용 짧은 금액: 1.55억, 3,200만, −120만 */
+export function compactWon(value: number): string {
+  const sign = value < 0 ? '−' : ''
+  const n = Math.abs(value)
+  if (n >= 1e8) return `${sign}${(n / 1e8).toFixed(n >= 1e9 ? 1 : 2).replace(/\.?0+$/, '')}억`
+  if (n >= 1e4) return `${sign}${Math.round(n / 1e4).toLocaleString('ko-KR')}만`
+  return `${sign}${Math.round(n).toLocaleString('ko-KR')}`
+}
+
+/** 2026-07-01 → 7월, 해가 다르면 2025년 12월 */
+export function shortMonth(month: string): string {
+  const label = `${Number(month.slice(5, 7))}월`
+  return month.slice(0, 4) === todayKst().slice(0, 4) ? label : `${month.slice(2, 4)}년 ${label}`
+}

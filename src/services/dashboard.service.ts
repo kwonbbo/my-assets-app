@@ -1,7 +1,7 @@
 import { currentMonth, monthStart } from '../lib/date'
 import { toAppError, unwrap } from '../lib/errors'
 import { supabase } from '../lib/supabase'
-import type { Tables, Views } from '../types/database.types'
+import type { FunctionReturns, Tables, Views } from '../types/database.types'
 import { listAccounts, type Account } from './accounts.service'
 import { listLoans, type Loan } from './assets.service'
 import { getCashflow, listBudgetUsage, type BudgetUsage, type Cashflow } from './cashflow.service'
@@ -82,4 +82,33 @@ export async function getDashboard(): Promise<Dashboard> {
     loans,
     jobProblems: jobs.filter((j) => j.is_late || j.last_status === 'error'),
   }
+}
+
+/* ── 3단계 홈: 순자산 추이 · 이번 달 변동 이유 · 저축 목표 ───────────── */
+
+export type TrendPoint = FunctionReturns<'net_worth_trend'>[number]
+export type MonthChange = FunctionReturns<'month_change'>[number]
+export type GoalProgress = FunctionReturns<'goal_progress'>[number]
+export type MonthSavings = Omit<Views<'v_monthly_savings'>, 'user_id'>
+
+/** 최근 n개월 월말 순자산(시트·추정 포함)과 이번 달 지금 값, 오래된 달부터 */
+export async function getNetWorthTrend(months: number): Promise<TrendPoint[]> {
+  const rows = unwrap(await supabase.rpc('net_worth_trend', { p_months: months }))
+  return [...rows].sort((a, b) => a.month.localeCompare(b.month))
+}
+
+/** 지난 월말 대비 이번 달 변화와 그 이유. 기록이 없으면 null */
+export async function getMonthChange(): Promise<MonthChange | null> {
+  return unwrap(await supabase.rpc('month_change')).at(0) ?? null
+}
+
+export async function listGoalProgress(): Promise<GoalProgress[]> {
+  return unwrap(await supabase.rpc('goal_progress'))
+}
+
+/** 이번 달 저축률: (저축 이체 + 대출 원금) ÷ 수입 */
+export async function getMonthSavings(month = monthStart(currentMonth())): Promise<MonthSavings | null> {
+  const { data, error } = await supabase.from('v_monthly_savings').select('*').eq('month', month).maybeSingle()
+  if (error) throw toAppError(error)
+  return data
 }
